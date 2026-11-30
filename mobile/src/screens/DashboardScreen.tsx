@@ -12,6 +12,7 @@ import { colors, typography, spacing, borderRadius } from '../theme';
 import { Card, Badge, Header, LoadingSpinner } from '../components';
 import { DashboardService, DashboardStats, ActivityItem } from '../services/dashboard.service';
 import { useAuthStore } from '../store/useAuthStore';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface DashboardScreenProps {
   navigation: any;
@@ -24,9 +25,11 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
   const [recentCustomers, setRecentCustomers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const fetchDashboardData = useCallback(async () => {
     try {
+      setFetchError(null);
       const res = await DashboardService.getStats();
       if (res.success) {
         setStats(res.stats);
@@ -34,7 +37,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
         setRecentCustomers(res.recentCustomers || []);
       }
     } catch (err: any) {
-      console.warn('[Dashboard] Fetch error:', err.message);
+      const msg = getErrorMessage(err, 'Failed to fetch dashboard data.');
+      console.warn('[Dashboard] Fetch error:', msg);
+      setFetchError(msg);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -84,6 +89,16 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
           />
         }
       >
+        {Boolean(fetchError) && (
+          <View style={styles.errorBanner}>
+            <Ionicons name="alert-circle" size={20} color={colors.error} />
+            <Text style={styles.errorBannerText}>{fetchError}</Text>
+            <TouchableOpacity onPress={onRefresh} style={styles.retryBtn}>
+              <Text style={styles.retryBtnText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {loading && !refreshing ? (
           <LoadingSpinner message="Loading live agency statistics..." />
         ) : (
@@ -509,5 +524,34 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: typography.fontSizes.sm,
     color: colors.textSecondary,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    marginBottom: spacing.md,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: typography.fontSizes.xs,
+    color: colors.error,
+    marginLeft: spacing.sm,
+    fontWeight: typography.fontWeights.medium,
+  },
+  retryBtn: {
+    backgroundColor: colors.error,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: borderRadius.sm,
+    marginLeft: spacing.sm,
+  },
+  retryBtnText: {
+    color: colors.white,
+    fontSize: typography.fontSizes.xs,
+    fontWeight: typography.fontWeights.bold,
   },
 });

@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { Header, Card, Badge, Input, EmptyState, LoadingSpinner } from '../components';
 import { DocumentService, CustomerDocument } from '../services/document.service';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface DocumentsOverviewScreenProps {
   navigation: any;
@@ -27,6 +28,7 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Filters
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -46,13 +48,16 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
         });
 
         if (res.success) {
+          setFetchError(null);
           setDocuments(res.documents);
           setTotal(res.pagination.total);
           setPage(res.pagination.page);
           setTotalPages(res.pagination.totalPages);
         }
       } catch (err: any) {
-        console.warn('[DocumentsOverview] Fetch error:', err.message);
+        const msg = getErrorMessage(err, 'Failed to fetch documents overview.');
+        console.warn('[DocumentsOverview] Fetch error:', msg);
+        setFetchError(msg);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -80,7 +85,7 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
         viewUrl: res.viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Error', err.message || 'Failed to generate view URL.');
+      Alert.alert('Preview Failed', getErrorMessage(err, 'Failed to generate view URL.'));
     }
   };
 
@@ -93,7 +98,7 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
         url: res.viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Share Failed', err.message);
+      Alert.alert('Share Failed', getErrorMessage(err, 'Failed to share document.'));
     }
   };
 
@@ -218,11 +223,21 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
             />
           }
           ListEmptyComponent={
-            <EmptyState
-              icon="folder-open-outline"
-              title="No Documents Found"
-              description="No documents match the selected category or customer ID filter."
-            />
+            fetchError ? (
+              <EmptyState
+                icon="alert-circle-outline"
+                title="Unable to Load Documents"
+                description={fetchError}
+                actionText="Tap to Retry"
+                onAction={() => fetchDocuments(1)}
+              />
+            ) : (
+              <EmptyState
+                icon="folder-open-outline"
+                title="No Documents Found"
+                description="No documents match the selected category or customer ID filter."
+              />
+            )
           }
         />
       )}

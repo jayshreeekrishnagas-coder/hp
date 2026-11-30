@@ -14,6 +14,7 @@ import { colors, typography, spacing, borderRadius } from '../theme';
 import { Header, Card, Button, Input, ConfirmationDialog } from '../components';
 import { useAuthStore } from '../store/useAuthStore';
 import { apiClient } from '../services/api';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface SettingsScreenProps {
   navigation: any;
@@ -31,16 +32,24 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
   const [changingPassword, setChangingPassword] = useState(false);
 
   const handleChangePassword = async () => {
-    if (!currentPassword || !newPassword) {
-      Alert.alert('Required', 'Please fill in all password fields.');
+    if (!currentPassword.trim()) {
+      Alert.alert('Required Field', 'Please enter your current password.');
+      return;
+    }
+    if (!newPassword.trim()) {
+      Alert.alert('Required Field', 'Please enter your new password.');
       return;
     }
     if (newPassword.length < 6) {
       Alert.alert('Password Length', 'New password must be at least 6 characters.');
       return;
     }
+    if (!confirmPassword.trim()) {
+      Alert.alert('Required Field', 'Please confirm your new password.');
+      return;
+    }
     if (newPassword !== confirmPassword) {
-      Alert.alert('Mismatch', 'New password and confirmation do not match.');
+      Alert.alert('Password Mismatch', 'New password and confirmation password do not match.');
       return;
     }
 
@@ -59,7 +68,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
         Alert.alert('Password Updated', 'Your owner password has been changed successfully.');
       }
     } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.message || 'Failed to change password.');
+      Alert.alert('Password Change Failed', getErrorMessage(err, 'Failed to change password.'));
     } finally {
       setChangingPassword(false);
     }

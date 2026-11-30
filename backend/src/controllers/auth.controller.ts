@@ -6,6 +6,7 @@ import { Owner } from '../models/Owner';
 import { env } from '../config/env';
 import { ActivityService } from '../services/activity.service';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { formatErrorMessage } from '../utils/formatError';
 
 export const loginSchema = z.object({
   mobile: z.string().min(10, 'Mobile number must be at least 10 digits'),
@@ -91,7 +92,7 @@ export class AuthController {
     } catch (error: any) {
       res.status(400).json({
         success: false,
-        message: error.message || 'Login failed',
+        message: formatErrorMessage(error, 'Login failed'),
       });
     }
   }
@@ -163,7 +164,7 @@ export class AuthController {
         message: 'Password changed successfully',
       });
     } catch (error: any) {
-      res.status(400).json({ success: false, message: error.message });
+      res.status(400).json({ success: false, message: formatErrorMessage(error, 'Password update failed') });
     }
   }
 

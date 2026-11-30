@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { Card, Badge, Header, Input, DocumentStatusIndicator, EmptyState, LoadingSpinner } from '../components';
 import { CustomerService, Customer } from '../services/customer.service';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface CustomerListScreenProps {
   navigation: any;
@@ -26,6 +27,7 @@ export const CustomerListScreen: React.FC<CustomerListScreenProps> = ({ navigati
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -51,6 +53,7 @@ export const CustomerListScreen: React.FC<CustomerListScreenProps> = ({ navigati
         });
 
         if (res.success) {
+          setFetchError(null);
           if (shouldAppend) {
             setCustomers((prev) => [...prev, ...res.customers]);
           } else {
@@ -61,7 +64,9 @@ export const CustomerListScreen: React.FC<CustomerListScreenProps> = ({ navigati
           setTotalCount(res.pagination.total);
         }
       } catch (err: any) {
-        console.warn('[CustomerList] Fetch error:', err.message);
+        const msg = getErrorMessage(err, 'Failed to fetch customer records.');
+        console.warn('[CustomerList] Fetch error:', msg);
+        setFetchError(msg);
       } finally {
         setLoading(false);
         setLoadingMore(false);
@@ -241,13 +246,23 @@ export const CustomerListScreen: React.FC<CustomerListScreenProps> = ({ navigati
           onEndReached={onEndReached}
           onEndReachedThreshold={0.3}
           ListEmptyComponent={
-            <EmptyState
-              icon="people-outline"
-              title="No Customers Found"
-              description="No customer records match your search or filter criteria."
-              actionText="Add New Customer"
-              onAction={() => navigation.navigate('AddCustomer')}
-            />
+            fetchError ? (
+              <EmptyState
+                icon="alert-circle-outline"
+                title="Unable to Load Customers"
+                description={fetchError}
+                actionText="Tap to Retry"
+                onAction={() => fetchCustomers(1, false)}
+              />
+            ) : (
+              <EmptyState
+                icon="people-outline"
+                title="No Customers Found"
+                description="No customer records match your search or filter criteria."
+                actionText="Add New Customer"
+                onAction={() => navigation.navigate('AddCustomer')}
+              />
+            )
           }
           ListFooterComponent={
             loadingMore ? (

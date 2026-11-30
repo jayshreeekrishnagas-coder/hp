@@ -6,6 +6,7 @@ import { DocumentType } from '../models/DocumentType';
 import { CounterService } from '../services/counter.service';
 import { ActivityService } from '../services/activity.service';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { formatErrorMessage } from '../utils/formatError';
 
 export const customerSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters'),
@@ -92,7 +93,7 @@ export class CustomerController {
       console.error('[CustomerController.createCustomer]', error);
       res.status(400).json({
         success: false,
-        message: error.message || 'Failed to create customer',
+        message: formatErrorMessage(error, 'Failed to create customer'),
       });
     }
   }
@@ -312,7 +313,7 @@ export class CustomerController {
     } catch (error: any) {
       res.status(400).json({
         success: false,
-        message: error.message || 'Failed to update customer',
+        message: formatErrorMessage(error, 'Failed to update customer'),
       });
     }
   }

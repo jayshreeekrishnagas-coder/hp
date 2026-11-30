@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { Header, Input, Button, Card } from '../components';
 import { CustomerService } from '../services/customer.service';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface AddCustomerScreenProps {
   navigation: any;
@@ -95,46 +96,63 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
+    const missing: string[] = [];
 
     if (!fullName.trim() || fullName.trim().length < 2) {
       errs.fullName = 'Full Name is required (minimum 2 characters)';
+      missing.push('Full Customer Name (min 2 characters)');
     }
 
     if (!mobileNumber.trim() || !/^[0-9]{10}$/.test(mobileNumber.trim())) {
       errs.mobileNumber = 'Valid 10-digit mobile number is required';
+      missing.push('Valid 10-digit Mobile Number');
     }
 
     if (alternateMobileNumber.trim() && !/^[0-9]{10}$/.test(alternateMobileNumber.trim())) {
       errs.alternateMobileNumber = 'Alternate mobile must be a valid 10-digit number';
+      missing.push('Alternate Mobile Number (must be 10 digits)');
     }
 
     if (!villageCity.trim()) {
       errs.villageCity = 'Village / City is required';
+      missing.push('Village / City');
     }
 
     if (!district.trim()) {
       errs.district = 'District is required';
+      missing.push('District');
     }
 
     if (!state.trim()) {
       errs.state = 'State is required';
+      missing.push('State');
     }
 
     if (!pinCode.trim() || pinCode.trim().length < 6) {
       errs.pinCode = 'Valid 6-digit PIN code is required';
+      missing.push('6-digit PIN Code');
     }
 
     if (!connectionNumber.trim()) {
       errs.connectionNumber = 'Gas Connection Number is required';
+      missing.push('Gas Connection Number');
     }
 
     setErrors(errs);
-    return Object.keys(errs).length === 0;
+
+    if (missing.length > 0) {
+      Alert.alert(
+        'Required Fields Incomplete',
+        `Please correct or fill the following required details:\n\n• ${missing.join('\n• ')}`
+      );
+      return false;
+    }
+
+    return true;
   };
 
   const handleSave = async () => {
     if (!validate()) {
-      Alert.alert('Validation Error', 'Please correct the highlighted fields before saving.');
       return;
     }
 
@@ -145,7 +163,7 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
         fullName: fullName.trim(),
         mobileNumber: mobileNumber.trim(),
         alternateMobileNumber: alternateMobileNumber.trim() || undefined,
-        gender,
+        gender: gender || undefined,
         dateOfBirth: dateOfBirth.trim() || undefined,
         address: {
           houseNumber: houseNumber.trim() || undefined,
@@ -154,9 +172,15 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
           district: district.trim(),
           state: state.trim(),
           pinCode: pinCode.trim(),
-          fullAddress: `${houseNumber ? houseNumber + ', ' : ''}${
-            streetLocality ? streetLocality + ', ' : ''
-          }${villageCity}, ${district}, ${state} - ${pinCode}`,
+          fullAddress: [
+            houseNumber.trim(),
+            streetLocality.trim(),
+            villageCity.trim(),
+            district.trim(),
+            state.trim() ? `${state.trim()}${pinCode.trim() ? ' - ' + pinCode.trim() : ''}` : pinCode.trim(),
+          ]
+            .filter(Boolean)
+            .join(', '),
         },
         gasConnectionDetails: {
           connectionNumber: connectionNumber.trim(),
@@ -190,8 +214,8 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
         );
       }
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Failed to register customer.';
-      Alert.alert('Error', msg);
+      const msg = getErrorMessage(err, 'Failed to register customer record.');
+      Alert.alert('Registration Failed', msg);
     } finally {
       setLoading(false);
     }
@@ -296,7 +320,7 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
               <TouchableOpacity
                 key={g}
                 style={[styles.radioItem, gender === g && styles.radioItemActive]}
-                onPress={() => setGender(g)}
+                onPress={() => setGender(gender === g ? null : g)}
               >
                 <Ionicons
                   name={gender === g ? 'radio-button-on' : 'radio-button-off'}
@@ -364,9 +388,10 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
             <View style={{ flex: 1, marginRight: spacing.sm }}>
               <Input
                 label="State *"
-                placeholder="Madhya Pradesh"
+                placeholder="e.g. Madhya Pradesh"
                 value={state}
                 onChangeText={setState}
+                error={errors.state}
               />
             </View>
             <View style={{ flex: 1 }}>

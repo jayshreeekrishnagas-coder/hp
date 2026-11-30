@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { Header, Input, Card, Badge, EmptyState } from '../components';
 import { CustomerService, Customer } from '../services/customer.service';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface SearchScreenProps {
   navigation: any;
@@ -21,25 +22,31 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ navigation }) => {
   const [results, setResults] = useState<Customer[]>([]);
   const [searching, setSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!query.trim() || query.trim().length < 2) {
       setResults([]);
       setSearching(false);
       setHasSearched(false);
+      setSearchError(null);
       return;
     }
 
     const timer = setTimeout(async () => {
       try {
         setSearching(true);
+        setSearchError(null);
         const res = await CustomerService.searchCustomers(query.trim());
         if (res.success) {
           setResults(res.customers);
         }
         setHasSearched(true);
       } catch (err: any) {
-        console.warn('[Search] Error:', err.message);
+        const msg = getErrorMessage(err, 'Search operation failed.');
+        console.warn('[Search] Error:', msg);
+        setSearchError(msg);
+        setHasSearched(true);
       } finally {
         setSearching(false);
       }
@@ -121,7 +128,13 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ navigation }) => {
             </TouchableOpacity>
           )}
           ListEmptyComponent={
-            hasSearched ? (
+            searchError ? (
+              <EmptyState
+                icon="alert-circle-outline"
+                title="Search Failed"
+                description={searchError}
+              />
+            ) : hasSearched ? (
               <EmptyState
                 icon="search-outline"
                 title="No Matching Customers"

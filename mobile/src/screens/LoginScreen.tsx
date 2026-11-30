@@ -14,6 +14,7 @@ import { colors, typography, spacing, borderRadius } from '../theme';
 import { Button, Input, Card } from '../components';
 import { useAuthStore } from '../store/useAuthStore';
 import { apiClient } from '../services/api';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface LoginScreenProps {
   navigation: any;
@@ -30,11 +31,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
 
   const handleLogin = async () => {
     setErrorMsg('');
-    if (!mobile.trim() || mobile.length < 10) {
-      setErrorMsg('Please enter a valid 10-digit mobile number.');
+    if (!mobile.trim()) {
+      setErrorMsg('Please enter your 10-digit mobile number.');
       return;
     }
-    if (!password.trim() || password.length < 6) {
+    if (mobile.trim().length < 10) {
+      setErrorMsg('Mobile number must be a valid 10-digit number.');
+      return;
+    }
+    if (!password.trim()) {
+      setErrorMsg('Please enter your owner account password.');
+      return;
+    }
+    if (password.length < 6) {
       setErrorMsg('Password must be at least 6 characters.');
       return;
     }
@@ -53,8 +62,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         setErrorMsg(res.data.message || 'Login failed. Please check your credentials.');
       }
     } catch (err: any) {
-      const msg =
-        err.response?.data?.message || err.message || 'Unable to connect to server. Check network.';
+      const msg = getErrorMessage(err, 'Unable to connect to server. Check network connection.');
       setErrorMsg(msg);
     } finally {
       setLoading(false);

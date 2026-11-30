@@ -6,6 +6,7 @@ import { DocumentType } from '../models/DocumentType';
 import { S3Service } from '../services/s3.service';
 import { ActivityService } from '../services/activity.service';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { formatErrorMessage } from '../utils/formatError';
 
 export const uploadUrlSchema = z.object({
   customerId: z.string().min(1, 'Customer ID is required'),
@@ -71,7 +72,7 @@ export class DocumentController {
       console.error('[DocumentController.getUploadUrl]', error);
       res.status(400).json({
         success: false,
-        message: error.message || 'Failed to generate upload URL',
+        message: formatErrorMessage(error, 'Failed to generate upload URL'),
       });
     }
   }
@@ -158,7 +159,7 @@ export class DocumentController {
       console.error('[DocumentController.confirmUpload]', error);
       res.status(400).json({
         success: false,
-        message: error.message || 'Failed to confirm document upload',
+        message: formatErrorMessage(error, 'Failed to confirm document upload'),
       });
     }
   }

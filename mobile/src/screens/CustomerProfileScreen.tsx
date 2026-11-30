@@ -28,6 +28,7 @@ import {
 } from '../components';
 import { CustomerService, Customer } from '../services/customer.service';
 import { DocumentService, CustomerDocument } from '../services/document.service';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface CustomerProfileScreenProps {
   route: any;
@@ -92,7 +93,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         setEditPin(res.customer.address?.pinCode || '');
       }
     } catch (err: any) {
-      Alert.alert('Error', err.message || 'Failed to load customer profile');
+      Alert.alert('Unable to Load Profile', getErrorMessage(err, 'Failed to load customer profile. Please check network.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -191,7 +192,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
       fetchProfile();
     } catch (err: any) {
       console.error('[Upload error]', err);
-      Alert.alert('Upload Failed', err.message || 'Unable to upload file to S3.');
+      Alert.alert('Upload Failed', getErrorMessage(err, 'Unable to upload file to S3.'));
     } finally {
       setUploading(false);
       setUploadProgressMsg('');
@@ -209,7 +210,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         viewUrl: res.viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Error', err.message || 'Failed to generate document view URL.');
+      Alert.alert('Preview Failed', getErrorMessage(err, 'Failed to generate document view URL.'));
     }
   };
 
@@ -223,7 +224,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         url: res.viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Share Failed', err.message);
+      Alert.alert('Share Failed', getErrorMessage(err, 'Failed to share document.'));
     }
   };
 
@@ -237,7 +238,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
       Alert.alert('Deleted', 'Document has been archived.');
       fetchProfile();
     } catch (err: any) {
-      Alert.alert('Error', err.message);
+      Alert.alert('Archive Failed', getErrorMessage(err, 'Failed to archive document.'));
     }
   };
 
@@ -251,13 +252,39 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } catch (err: any) {
-      Alert.alert('Error', err.message);
+      Alert.alert('Delete Failed', getErrorMessage(err, 'Failed to soft-delete customer record.'));
     }
   };
 
   // Save Customer Edits
   const handleSaveEdit = async () => {
     if (!customer) return;
+
+    const missing: string[] = [];
+    if (!editFullName.trim() || editFullName.trim().length < 2) {
+      missing.push('Full Name (minimum 2 characters)');
+    }
+    if (!editMobile.trim() || !/^[0-9]{10}$/.test(editMobile.trim())) {
+      missing.push('Valid 10-digit Mobile Number');
+    }
+    if (!editVillage.trim()) {
+      missing.push('Village / City');
+    }
+    if (!editDistrict.trim()) {
+      missing.push('District');
+    }
+    if (!editPin.trim() || editPin.trim().length < 6) {
+      missing.push('Valid 6-digit PIN Code');
+    }
+
+    if (missing.length > 0) {
+      Alert.alert(
+        'Required Fields Incomplete',
+        `Please correct or fill the following required details:\n\n• ${missing.join('\n• ')}`
+      );
+      return;
+    }
+
     try {
       setSavingEdit(true);
       await CustomerService.updateCustomer(customer.customerId, {
@@ -270,10 +297,10 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         },
       });
       setEditModalVisible(false);
-      Alert.alert('Success', 'Customer profile updated.');
+      Alert.alert('Success', 'Customer profile updated successfully.');
       fetchProfile();
     } catch (err: any) {
-      Alert.alert('Error', err.message || 'Failed to update customer');
+      Alert.alert('Update Failed', getErrorMessage(err, 'Failed to update customer profile.'));
     } finally {
       setSavingEdit(false);
     }

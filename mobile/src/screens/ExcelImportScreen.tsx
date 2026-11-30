@@ -13,6 +13,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { Header, Card, Button, Badge } from '../components';
 import { ImportService, ImportPreviewRow } from '../services/import.service';
+import { getErrorMessage } from '../utils/errorHelper';
 
 interface ExcelImportScreenProps {
   navigation: any;
@@ -86,7 +87,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
         });
       }
     } catch (err: any) {
-      Alert.alert('Inspection Error', err.message || 'Failed to inspect Excel file.');
+      Alert.alert('Inspection Error', getErrorMessage(err, 'Failed to inspect Excel file. Please ensure it is a valid .xlsx workbook.'));
     } finally {
       setInspecting(false);
     }
@@ -94,8 +95,21 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
 
   // Preview with mapped columns
   const handlePreviewMapped = async () => {
-    if (!selectedFile || !nameCol || !mobileCol || !connCol) {
-      Alert.alert('Mapping Incomplete', 'Please map Name, Mobile Number and Connection Number.');
+    if (!selectedFile) {
+      Alert.alert('Excel File Required', 'Please select an Excel (.xlsx) file first in Step 1.');
+      return;
+    }
+
+    const missing: string[] = [];
+    if (!nameCol) missing.push('Full Name column');
+    if (!mobileCol) missing.push('Mobile Number column');
+    if (!connCol) missing.push('Gas Connection Number column');
+
+    if (missing.length > 0) {
+      Alert.alert(
+        'Column Mapping Incomplete',
+        `Please map the following required columns before generating preview:\n\n• ${missing.join('\n• ')}`
+      );
       return;
     }
 
@@ -124,7 +138,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
         setValidCount(res.preview.validCount || 0);
       }
     } catch (err: any) {
-      Alert.alert('Preview Failed', err.message);
+      Alert.alert('Preview Failed', getErrorMessage(err, 'Failed to generate preview from the selected Excel file.'));
     } finally {
       setInspecting(false);
     }
@@ -132,7 +146,23 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
 
   // Execute Import
   const handleConfirmImport = async () => {
-    if (!selectedFile || !nameCol || !mobileCol || !connCol) return;
+    if (!selectedFile) {
+      Alert.alert('Excel File Required', 'Please select an Excel (.xlsx) file first in Step 1.');
+      return;
+    }
+
+    const missing: string[] = [];
+    if (!nameCol) missing.push('Full Name column');
+    if (!mobileCol) missing.push('Mobile Number column');
+    if (!connCol) missing.push('Gas Connection Number column');
+
+    if (missing.length > 0) {
+      Alert.alert(
+        'Column Mapping Incomplete',
+        `Please map the following required columns before importing:\n\n• ${missing.join('\n• ')}`
+      );
+      return;
+    }
 
     try {
       setImporting(true);
@@ -161,7 +191,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
         );
       }
     } catch (err: any) {
-      Alert.alert('Import Failed', err.message || 'Import execution failed.');
+      Alert.alert('Import Failed', getErrorMessage(err, 'Import execution failed. Please verify the spreadsheet and try again.'));
     } finally {
       setImporting(false);
     }
