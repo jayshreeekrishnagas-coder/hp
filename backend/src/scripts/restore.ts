@@ -33,9 +33,9 @@ export const restoreDatabase = async (backupFolder: string): Promise<void> => {
       const raw = fs.readFileSync(filePath, 'utf-8');
       const docs = JSON.parse(raw);
 
-      await col.model.deleteMany({});
+      await (col.model as any).deleteMany({});
       if (docs.length > 0) {
-        await col.model.insertMany(docs, { ordered: false });
+        await (col.model as any).insertMany(docs, { ordered: false });
       }
       console.log(`[Restore] Restored ${docs.length} records into ${col.name}`);
     }

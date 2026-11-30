@@ -72,6 +72,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
   const [editMobile, setEditMobile] = useState('');
   const [editVillage, setEditVillage] = useState('');
   const [editDistrict, setEditDistrict] = useState('');
+  const [editState, setEditState] = useState('');
   const [editPin, setEditPin] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -90,6 +91,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         setEditMobile(res.customer.mobileNumber);
         setEditVillage(res.customer.address?.villageCity || '');
         setEditDistrict(res.customer.address?.district || '');
+        setEditState(res.customer.address?.state || '');
         setEditPin(res.customer.address?.pinCode || '');
       }
     } catch (err: any) {
@@ -273,6 +275,9 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
     if (!editDistrict.trim()) {
       missing.push('District');
     }
+    if (!editState.trim()) {
+      missing.push('State');
+    }
     if (!editPin.trim() || editPin.trim().length < 6) {
       missing.push('Valid 6-digit PIN Code');
     }
@@ -293,6 +298,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         address: {
           villageCity: editVillage.trim(),
           district: editDistrict.trim(),
+          state: editState.trim(),
           pinCode: editPin.trim(),
         },
       });
@@ -840,31 +846,44 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
 
             <ScrollView style={{ maxHeight: 400 }}>
               <Input
-                label="Full Name"
+                label="Full Name *"
+                placeholder="e.g. Rameshwar Patidar"
                 value={editFullName}
                 onChangeText={setEditFullName}
               />
               <Input
-                label="Mobile Number"
+                label="Mobile Number (10 digits) *"
+                placeholder="e.g. 9826012345"
                 value={editMobile}
                 onChangeText={setEditMobile}
                 keyboardType="phone-pad"
+                maxLength={10}
               />
               <Input
-                label="Village / City"
+                label="Village / City *"
+                placeholder="e.g. Indore"
                 value={editVillage}
                 onChangeText={setEditVillage}
               />
               <Input
-                label="District"
+                label="District *"
+                placeholder="e.g. Indore"
                 value={editDistrict}
                 onChangeText={setEditDistrict}
               />
               <Input
-                label="PIN Code"
+                label="State *"
+                placeholder="e.g. Madhya Pradesh"
+                value={editState}
+                onChangeText={setEditState}
+              />
+              <Input
+                label="PIN Code (6 digits) *"
+                placeholder="e.g. 452001"
                 value={editPin}
                 onChangeText={setEditPin}
                 keyboardType="numeric"
+                maxLength={6}
               />
             </ScrollView>
 

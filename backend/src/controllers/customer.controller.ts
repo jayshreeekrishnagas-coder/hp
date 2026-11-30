@@ -294,6 +294,38 @@ export class CustomerController {
         }
       }
 
+      // Merge nested address fields to prevent overwriting existing details
+      if (data.address) {
+        const currentAddr = customer.address ? (customer.address as any).toObject?.() || customer.address : {};
+        const mergedAddress = {
+          ...currentAddr,
+          ...data.address,
+        };
+        mergedAddress.fullAddress = [
+          mergedAddress.houseNumber,
+          mergedAddress.streetLocality,
+          mergedAddress.villageCity,
+          mergedAddress.district,
+          mergedAddress.state ? `${mergedAddress.state}${mergedAddress.pinCode ? ' - ' + mergedAddress.pinCode : ''}` : mergedAddress.pinCode,
+        ]
+          .filter(Boolean)
+          .join(', ');
+        customer.address = mergedAddress;
+        delete (data as any).address;
+      }
+
+      // Merge nested gasConnectionDetails
+      if (data.gasConnectionDetails) {
+        const currentConn = customer.gasConnectionDetails
+          ? (customer.gasConnectionDetails as any).toObject?.() || customer.gasConnectionDetails
+          : {};
+        customer.gasConnectionDetails = {
+          ...currentConn,
+          ...data.gasConnectionDetails,
+        };
+        delete (data as any).gasConnectionDetails;
+      }
+
       Object.assign(customer, data);
       await customer.save();
 

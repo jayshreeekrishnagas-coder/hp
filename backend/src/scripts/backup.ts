@@ -37,7 +37,7 @@ export const backupDatabase = async (outputDir?: string): Promise<string> => {
   };
 
   for (const col of collections) {
-    const data = await col.model.find().lean();
+    const data = await (col.model as any).find().lean();
     const filePath = path.join(backupFolder, `${col.name}.json`);
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
     manifest.collections[col.name] = data.length;

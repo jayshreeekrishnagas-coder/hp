@@ -113,6 +113,11 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
       missing.push('Alternate Mobile Number (must be 10 digits)');
     }
 
+    if (dateOfBirth.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth.trim())) {
+      errs.dateOfBirth = 'Date of Birth must be in YYYY-MM-DD format (e.g. 1990-05-15)';
+      missing.push('Valid Date of Birth format (YYYY-MM-DD)');
+    }
+
     if (!villageCity.trim()) {
       errs.villageCity = 'Village / City is required';
       missing.push('Village / City');
@@ -337,6 +342,7 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
             placeholder="e.g. 1985-06-15"
             value={dateOfBirth}
             onChangeText={setDateOfBirth}
+            error={errors.dateOfBirth}
           />
         </Card>
 

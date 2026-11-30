@@ -10,18 +10,41 @@ export function getErrorMessage(err: any, fallback = 'An unexpected error occurr
   // Handle Axios response data
   const data = err.response?.data;
   if (data) {
-    // If backend provided an array of field-level validation errors
-    if (Array.isArray(data.errors) && data.errors.length > 0) {
-      const messages = data.errors
-        .map((e: any) => {
-          if (typeof e === 'string') return e;
-          if (e.message && e.field) return `${e.field}: ${e.message}`;
-          return e.message || '';
-        })
-        .filter(Boolean);
-      if (messages.length > 0) {
-        return messages.join('\n• ');
+    // If backend provided field-level validation errors
+    if (data.errors) {
+      if (Array.isArray(data.errors) && data.errors.length > 0) {
+        const messages = data.errors
+          .map((e: any) => {
+            if (typeof e === 'string') return e;
+            if (e.message && e.field) return `${e.field}: ${e.message}`;
+            if (e.message && e.path) {
+              const p = Array.isArray(e.path) ? e.path.join('.') : e.path;
+              return `${p}: ${e.message}`;
+            }
+            return e.message || '';
+          })
+          .filter(Boolean);
+        if (messages.length > 0) {
+          return messages.join('\n• ');
+        }
+      } else if (typeof data.errors === 'object') {
+        const messages = Object.entries(data.errors)
+          .map(([key, val]: [string, any]) => {
+            if (typeof val === 'string') return `${key}: ${val}`;
+            if (val && typeof val === 'object' && val.message) return `${key}: ${val.message}`;
+            return '';
+          })
+          .filter(Boolean);
+        if (messages.length > 0) {
+          return messages.join('\n• ');
+        }
       }
+    }
+
+    if (Array.isArray(data.message) && data.message.length > 0) {
+      return data.message
+        .map((m: any) => (typeof m === 'string' ? m : m.message || JSON.stringify(m)))
+        .join('\n• ');
     }
 
     if (data.message && typeof data.message === 'string') {

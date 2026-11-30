@@ -13,7 +13,16 @@ export function formatErrorMessage(error: any, fallback = 'Operation failed'): s
 
   if (error.code === 11000) {
     const key = Object.keys(error.keyPattern || {})[0] || 'record';
-    return `A ${key} with this value already exists in the system.`;
+    let label = key;
+    if (key.includes('connectionNumber')) label = 'Gas Connection Number';
+    else if (key.includes('mobileNumber') || key === 'mobile') label = 'Mobile Number';
+    else if (key.includes('customerId')) label = 'Customer ID';
+    else if (key.includes('consumerNumber')) label = 'Consumer Number';
+    return `A record with this ${label} already exists in the system.`;
+  }
+
+  if (error.name === 'CastError') {
+    return `Invalid format provided for ${error.path || 'field'}.`;
   }
 
   if (error.name === 'ValidationError') {
