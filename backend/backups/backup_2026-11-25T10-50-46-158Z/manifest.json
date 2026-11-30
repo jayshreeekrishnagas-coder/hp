@@ -1,0 +1,13 @@
+{
+  "agency": "Shree Krishna Gas Agency",
+  "timestamp": "2026-11-25T10:50:46.160Z",
+  "collections": {
+    "owners": 1,
+    "customers": 5,
+    "customerDocuments": 8,
+    "documentTypes": 12,
+    "counters": 1,
+    "activityLogs": 29,
+    "importJobs": 4
+  }
+}

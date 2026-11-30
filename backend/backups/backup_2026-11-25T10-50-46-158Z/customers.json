@@ -1,0 +1,163 @@
+[
+  {
+    "_id": "6b069c89ce69d9baf25427a9",
+    "customerId": "SKG-10001",
+    "fullName": "Rajesh Kumar Sharma",
+    "mobileNumber": "9826012345",
+    "alternateMobileNumber": "9425012345",
+    "dateOfBirth": "1985-06-15T00:00:00.000Z",
+    "gender": "Male",
+    "address": {
+      "houseNumber": "124",
+      "streetLocality": "Station Road, Ward 4",
+      "villageCity": "Indore",
+      "district": "Indore",
+      "state": "Madhya Pradesh",
+      "pinCode": "452001",
+      "fullAddress": "124, Station Road, Ward 4, Indore, MP - 452001"
+    },
+    "gasConnectionDetails": {
+      "connectionNumber": "GAS-IND-90112",
+      "consumerNumber": "CON-45129",
+      "connectionType": "Domestic 14.2kg",
+      "connectionStatus": "Active",
+      "connectionDate": "2022-03-10T00:00:00.000Z",
+      "cylinderCount": 1,
+      "regulatorCount": 1,
+      "agencyNotes": "Regular monthly booking customer"
+    },
+    "status": "Active",
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-11-25T08:30:01.874Z",
+    "updatedAt": "2026-11-25T08:30:01.874Z"
+  },
+  {
+    "_id": "6b069c89ce69d9baf25427aa",
+    "customerId": "SKG-10002",
+    "fullName": "Sunita Devi Verma",
+    "mobileNumber": "9893054321",
+    "alternateMobileNumber": "",
+    "dateOfBirth": "1990-11-22T00:00:00.000Z",
+    "gender": "Female",
+    "address": {
+      "houseNumber": "45-B",
+      "streetLocality": "Near Ram Mandir, Anand Nagar",
+      "villageCity": "Ujjain",
+      "district": "Ujjain",
+      "state": "Madhya Pradesh",
+      "pinCode": "456001",
+      "fullAddress": "45-B, Near Ram Mandir, Anand Nagar, Ujjain, MP - 456001"
+    },
+    "gasConnectionDetails": {
+      "connectionNumber": "GAS-UJJ-88231",
+      "consumerNumber": "CON-33210",
+      "connectionType": "Ujjwala PMUY",
+      "connectionStatus": "Active",
+      "connectionDate": "2023-01-15T00:00:00.000Z",
+      "cylinderCount": 1,
+      "regulatorCount": 1,
+      "agencyNotes": "PMUY subsidized connection"
+    },
+    "status": "Active",
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-11-25T08:30:01.874Z",
+    "updatedAt": "2026-11-25T08:30:01.874Z"
+  },
+  {
+    "_id": "6b069c89ce69d9baf25427ab",
+    "customerId": "SKG-10003",
+    "fullName": "Mahesh Chandra Joshi",
+    "mobileNumber": "9752098765",
+    "alternateMobileNumber": "",
+    "gender": "Male",
+    "address": {
+      "houseNumber": "Plot 78",
+      "streetLocality": "Sector 2, Pithampur Industrial Area",
+      "villageCity": "Dhar",
+      "district": "Dhar",
+      "state": "Madhya Pradesh",
+      "pinCode": "454775",
+      "fullAddress": "Plot 78, Sector 2, Pithampur Industrial Area, Dhar, MP - 454775"
+    },
+    "gasConnectionDetails": {
+      "connectionNumber": "GAS-COM-77610",
+      "consumerNumber": "CON-99411",
+      "connectionType": "Commercial 19kg",
+      "connectionStatus": "Active",
+      "connectionDate": "2021-08-05T00:00:00.000Z",
+      "cylinderCount": 2,
+      "regulatorCount": 2,
+      "agencyNotes": "Commercial canteen supply"
+    },
+    "status": "Active",
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-11-25T08:30:01.874Z",
+    "updatedAt": "2026-11-25T08:30:01.874Z"
+  },
+  {
+    "_id": "6b069c89ce69d9baf25427ac",
+    "customerId": "SKG-10004",
+    "fullName": "Pooja Patidar",
+    "mobileNumber": "9926088123",
+    "alternateMobileNumber": "",
+    "gender": "Female",
+    "address": {
+      "houseNumber": "12",
+      "streetLocality": "Main Bazaar",
+      "villageCity": "Dewas",
+      "district": "Dewas",
+      "state": "Madhya Pradesh",
+      "pinCode": "455001",
+      "fullAddress": "12, Main Bazaar, Dewas, MP - 455001"
+    },
+    "gasConnectionDetails": {
+      "connectionNumber": "GAS-DEW-55412",
+      "consumerNumber": "CON-22119",
+      "connectionType": "Domestic 14.2kg",
+      "connectionStatus": "Pending Verification",
+      "connectionDate": "2026-02-10T00:00:00.000Z",
+      "cylinderCount": 1,
+      "regulatorCount": 1,
+      "agencyNotes": "New connection pending KYC verification"
+    },
+    "status": "Pending KYC",
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-11-25T08:30:01.874Z",
+    "updatedAt": "2026-11-25T08:30:01.874Z"
+  },
+  {
+    "_id": "6b069c89ce69d9baf25427ad",
+    "customerId": "SKG-10005",
+    "fullName": "Gopal Krishna Yadav",
+    "mobileNumber": "9827033445",
+    "alternateMobileNumber": "",
+    "gender": "Male",
+    "address": {
+      "houseNumber": "89",
+      "streetLocality": "Krishna Nagar",
+      "villageCity": "Indore",
+      "district": "Indore",
+      "state": "Madhya Pradesh",
+      "pinCode": "452010",
+      "fullAddress": "89, Krishna Nagar, Indore, MP - 452010"
+    },
+    "gasConnectionDetails": {
+      "connectionNumber": "GAS-IND-11029",
+      "consumerNumber": "CON-77621",
+      "connectionType": "Domestic 14.2kg",
+      "connectionStatus": "Active",
+      "connectionDate": "2020-05-18T00:00:00.000Z",
+      "cylinderCount": 1,
+      "regulatorCount": 1
+    },
+    "status": "Active",
+    "isDeleted": false,
+    "__v": 0,
+    "createdAt": "2026-11-25T08:30:01.874Z",
+    "updatedAt": "2026-11-25T08:30:01.874Z"
+  }
+]

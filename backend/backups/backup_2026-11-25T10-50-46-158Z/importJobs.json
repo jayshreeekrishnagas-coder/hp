@@ -1,0 +1,77 @@
+[
+  {
+    "_id": "6b069d0cdf3e60ebbafa970a",
+    "originalFileName": "customers.xlsx",
+    "totalRows": 2,
+    "successfulRows": 2,
+    "failedRows": 0,
+    "duplicateRows": 0,
+    "status": "completed",
+    "startedAt": "2026-11-25T08:32:12.637Z",
+    "failedRowDetails": [],
+    "createdAt": "2026-11-25T08:32:12.639Z",
+    "updatedAt": "2026-11-25T08:32:12.700Z",
+    "__v": 0,
+    "completedAt": "2026-11-25T08:32:12.699Z",
+    "summary": "Import completed. 2 imported successfully, 0 failed, 0 duplicates."
+  },
+  {
+    "_id": "6b069d2ba937ec2c3c2cce93",
+    "originalFileName": "customers.xlsx",
+    "totalRows": 2,
+    "successfulRows": 0,
+    "failedRows": 2,
+    "duplicateRows": 2,
+    "status": "completed",
+    "startedAt": "2026-11-25T08:32:43.398Z",
+    "failedRowDetails": [
+      {
+        "rowNumber": 2,
+        "gasConnectionNumber": "GAS-EXCEL-001",
+        "reason": "Connection Number already exists in database"
+      },
+      {
+        "rowNumber": 3,
+        "gasConnectionNumber": "GAS-EXCEL-002",
+        "reason": "Connection Number already exists in database"
+      }
+    ],
+    "createdAt": "2026-11-25T08:32:43.400Z",
+    "updatedAt": "2026-11-25T08:32:43.434Z",
+    "__v": 1,
+    "completedAt": "2026-11-25T08:32:43.429Z",
+    "summary": "Import completed. 0 imported successfully, 2 failed, 2 duplicates."
+  },
+  {
+    "_id": "6b069d6e8bcbec79c6673778",
+    "originalFileName": "customers.xlsx",
+    "totalRows": 2,
+    "successfulRows": 2,
+    "failedRows": 0,
+    "duplicateRows": 0,
+    "status": "completed",
+    "startedAt": "2026-11-25T08:33:50.543Z",
+    "failedRowDetails": [],
+    "createdAt": "2026-11-25T08:33:50.546Z",
+    "updatedAt": "2026-11-25T08:33:50.615Z",
+    "__v": 0,
+    "completedAt": "2026-11-25T08:33:50.614Z",
+    "summary": "Import completed. 2 imported successfully, 0 failed, 0 duplicates."
+  },
+  {
+    "_id": "6b06b3081aa3cfc17f61ff56",
+    "originalFileName": "customers.xlsx",
+    "totalRows": 2,
+    "successfulRows": 2,
+    "failedRows": 0,
+    "duplicateRows": 0,
+    "status": "completed",
+    "startedAt": "2026-11-25T10:06:00.479Z",
+    "failedRowDetails": [],
+    "createdAt": "2026-11-25T10:06:00.481Z",
+    "updatedAt": "2026-11-25T10:06:00.540Z",
+    "__v": 0,
+    "completedAt": "2026-11-25T10:06:00.538Z",
+    "summary": "Import completed. 2 imported successfully, 0 failed, 0 duplicates."
+  }
+]

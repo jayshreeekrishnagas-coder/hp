@@ -1,0 +1,218 @@
+[
+  {
+    "_id": "6b069c89e53f66a533ba2c80",
+    "name": "Aadhaar Front",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Identity",
+    "createdAt": "2026-11-25T08:30:01.745Z",
+    "description": "Front side of government Aadhaar card with photo and name",
+    "displayOrder": 1,
+    "isActive": true,
+    "isRequired": true,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.339Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c81",
+    "name": "Aadhaar Back",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Identity",
+    "createdAt": "2026-11-25T08:30:01.777Z",
+    "description": "Back side of Aadhaar card containing address",
+    "displayOrder": 2,
+    "isActive": true,
+    "isRequired": true,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.389Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c82",
+    "name": "Samagra ID",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Identity",
+    "createdAt": "2026-11-25T08:30:01.779Z",
+    "description": "Madhya Pradesh Samagra Family/Member ID certificate",
+    "displayOrder": 3,
+    "isActive": true,
+    "isRequired": true,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.395Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c83",
+    "name": "Other Identity Proof",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Identity",
+    "createdAt": "2026-11-25T08:30:01.782Z",
+    "description": "Voter ID, PAN Card, Driving License or Passport",
+    "displayOrder": 4,
+    "isActive": true,
+    "isRequired": false,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.400Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c84",
+    "name": "Address Proof",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Address Proof",
+    "createdAt": "2026-11-25T08:30:01.784Z",
+    "description": "Electricity bill, Ration card, or Rent agreement",
+    "displayOrder": 5,
+    "isActive": true,
+    "isRequired": true,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.405Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c85",
+    "name": "Other Address Document",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Address Proof",
+    "createdAt": "2026-11-25T08:30:01.786Z",
+    "description": "Supporting residence verification documents",
+    "displayOrder": 6,
+    "isActive": true,
+    "isRequired": false,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.409Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c86",
+    "name": "KYC Form",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Agency Documents",
+    "createdAt": "2026-11-25T08:30:01.787Z",
+    "description": "Official LPG Customer Verification KYC form signed by customer",
+    "displayOrder": 7,
+    "isActive": true,
+    "isRequired": true,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.413Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c87",
+    "name": "Declaration Form",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Agency Documents",
+    "createdAt": "2026-11-25T08:30:01.790Z",
+    "description": "Customer declaration and subsidy status declaration",
+    "displayOrder": 8,
+    "isActive": true,
+    "isRequired": false,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.417Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c88",
+    "name": "Customer Application Form",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Agency Documents",
+    "createdAt": "2026-11-25T08:30:01.792Z",
+    "description": "Original gas connection registration form",
+    "displayOrder": 9,
+    "isActive": true,
+    "isRequired": false,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.421Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c89",
+    "name": "Agency Agreement / Other Agency Form",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Agency Documents",
+    "createdAt": "2026-11-25T08:30:01.795Z",
+    "description": "Equipment loan agreement and terms",
+    "displayOrder": 10,
+    "isActive": true,
+    "isRequired": false,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.425Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c8a",
+    "name": "Additional Documents",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Other",
+    "createdAt": "2026-11-25T08:30:01.797Z",
+    "description": "Any supplementary verification documents",
+    "displayOrder": 11,
+    "isActive": true,
+    "isRequired": false,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.428Z"
+  },
+  {
+    "_id": "6b069c89e53f66a533ba2c8b",
+    "name": "Miscellaneous Documents",
+    "__v": 0,
+    "allowedMimeTypes": [
+      "image/jpeg",
+      "image/png",
+      "application/pdf"
+    ],
+    "category": "Other",
+    "createdAt": "2026-11-25T08:30:01.798Z",
+    "description": "General correspondence and receipts",
+    "displayOrder": 12,
+    "isActive": true,
+    "isRequired": false,
+    "maximumFileSize": 10485760,
+    "updatedAt": "2026-11-25T10:05:59.432Z"
+  }
+]

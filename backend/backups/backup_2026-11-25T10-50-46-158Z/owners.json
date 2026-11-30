@@ -1,0 +1,13 @@
+[
+  {
+    "_id": "6b069c89ce69d9baf2542796",
+    "name": "Shree Krishna Gas Owner",
+    "mobile": "9876543210",
+    "passwordHash": "$2b$10$AAATVl0C1BXcJXxQ1GzWYeKZjRBozZO4pLX0.TXlCppVfWC5ooSX6",
+    "isActive": true,
+    "createdAt": "2026-11-25T08:30:01.741Z",
+    "updatedAt": "2026-11-25T10:05:59.711Z",
+    "__v": 0,
+    "lastLoginAt": "2026-11-25T10:05:59.709Z"
+  }
+]

@@ -1,0 +1,513 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  RefreshControl,
+  TouchableOpacity,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, typography, spacing, borderRadius } from '../theme';
+import { Card, Badge, Header, LoadingSpinner } from '../components';
+import { DashboardService, DashboardStats, ActivityItem } from '../services/dashboard.service';
+import { useAuthStore } from '../store/useAuthStore';
+
+interface DashboardScreenProps {
+  navigation: any;
+}
+
+export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) => {
+  const { owner } = useAuthStore();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
+  const [recentCustomers, setRecentCustomers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      const res = await DashboardService.getStats();
+      if (res.success) {
+        setStats(res.stats);
+        setRecentActivity(res.recentActivity || []);
+        setRecentCustomers(res.recentCustomers || []);
+      }
+    } catch (err: any) {
+      console.warn('[Dashboard] Fetch error:', err.message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchDashboardData();
+  };
+
+  const getActionIcon = (action: string) => {
+    if (action.includes('CUSTOMER_CREATED')) return 'person-add';
+    if (action.includes('DOCUMENT_UPLOADED')) return 'document-attach';
+    if (action.includes('DOCUMENT_REPLACED')) return 'swap-horizontal';
+    if (action.includes('EXCEL_IMPORT')) return 'cloud-upload';
+    if (action.includes('LOGIN')) return 'log-in';
+    return 'flash';
+  };
+
+  return (
+    <View style={styles.container}>
+      <Header
+        title="Shree Krishna Gas Agency"
+        subtitle={`Welcome, ${owner?.name || 'Owner'}`}
+        rightAction={
+          <TouchableOpacity
+            style={styles.headerActionBtn}
+            onPress={() => navigation.navigate('Search')}
+          >
+            <Ionicons name="search" size={20} color={colors.white} />
+          </TouchableOpacity>
+        }
+      />
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary, colors.secondary]}
+          />
+        }
+      >
+        {loading && !refreshing ? (
+          <LoadingSpinner message="Loading live agency statistics..." />
+        ) : (
+          <>
+            {/* Quick Actions Bar */}
+            <Text style={styles.sectionTitle}>Quick Actions</Text>
+            <View style={styles.quickActionsGrid}>
+              <TouchableOpacity
+                style={styles.actionCard}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('AddCustomer')}
+              >
+                <View style={[styles.actionIconBox, { backgroundColor: '#FEE2E2' }]}>
+                  <Ionicons name="person-add" size={24} color={colors.secondary} />
+                </View>
+                <Text style={styles.actionText}>Add Customer</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.actionCard}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('Search')}
+              >
+                <View style={[styles.actionIconBox, { backgroundColor: '#EFF6FF' }]}>
+                  <Ionicons name="search" size={24} color={colors.primary} />
+                </View>
+                <Text style={styles.actionText}>Search</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.actionCard}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('CustomersTab')}
+              >
+                <View style={[styles.actionIconBox, { backgroundColor: '#EEF2FF' }]}>
+                  <Ionicons name="people" size={24} color="#4338CA" />
+                </View>
+                <Text style={styles.actionText}>All Customers</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.actionCard}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('ExcelImport')}
+              >
+                <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
+                  <Ionicons name="cloud-upload" size={24} color="#D97706" />
+                </View>
+                <Text style={styles.actionText}>Import Excel</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Live Metrics Grid */}
+            <Text style={styles.sectionTitle}>Agency Statistics</Text>
+            <View style={styles.metricsGrid}>
+              <Card style={styles.metricCard}>
+                <View style={styles.metricHeader}>
+                  <Text style={styles.metricLabel}>Total Customers</Text>
+                  <Ionicons name="people-circle" size={22} color={colors.primary} />
+                </View>
+                <Text style={[styles.metricValue, { color: colors.primary }]}>
+                  {stats?.totalCustomers ?? 0}
+                </Text>
+                <Text style={styles.metricHint}>Registered in Agency</Text>
+              </Card>
+
+              <Card style={styles.metricCard}>
+                <View style={styles.metricHeader}>
+                  <Text style={styles.metricLabel}>Added This Month</Text>
+                  <Ionicons name="calendar" size={22} color="#2563EB" />
+                </View>
+                <Text style={[styles.metricValue, { color: '#2563EB' }]}>
+                  {stats?.addedThisMonth ?? 0}
+                </Text>
+                <Text style={styles.metricHint}>Current billing cycle</Text>
+              </Card>
+
+              <Card style={styles.metricCard}>
+                <View style={styles.metricHeader}>
+                  <Text style={styles.metricLabel}>KYC Completed</Text>
+                  <Ionicons name="checkmark-done-circle" size={22} color={colors.success} />
+                </View>
+                <Text style={[styles.metricValue, { color: colors.success }]}>
+                  {stats?.completeCustomerProfiles ?? 0}
+                </Text>
+                <Text style={styles.metricHint}>All required docs verified</Text>
+              </Card>
+
+              <Card style={styles.metricCard}>
+                <View style={styles.metricHeader}>
+                  <Text style={styles.metricLabel}>Pending KYC Docs</Text>
+                  <Ionicons name="alert-circle" size={22} color={colors.secondary} />
+                </View>
+                <Text style={[styles.metricValue, { color: colors.secondary }]}>
+                  {stats?.pendingDocumentsCount ?? 0}
+                </Text>
+                <Text style={styles.metricHint}>Requires follow-up</Text>
+              </Card>
+            </View>
+
+            {/* Total Documents Card */}
+            <Card style={styles.docOverviewCard}>
+              <View style={styles.docOverviewRow}>
+                <View style={styles.docIconBox}>
+                  <Ionicons name="shield-checkmark" size={28} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, marginLeft: spacing.md }}>
+                  <Text style={styles.docOverviewTitle}>
+                    {stats?.totalUploadedDocuments ?? 0} S3 Encrypted Documents
+                  </Text>
+                  <Text style={styles.docOverviewSub}>
+                    Private AWS vault in Mumbai region for Aadhaar, KYC & agreements
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.viewDocsBtn}
+                  onPress={() => navigation.navigate('DocumentsTab')}
+                >
+                  <Text style={styles.viewDocsText}>Vault</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+                </TouchableOpacity>
+              </View>
+            </Card>
+
+            {/* Recently Added Customers */}
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>Recently Added Customers</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('CustomersTab')}>
+                <Text style={styles.viewAllText}>View All</Text>
+              </TouchableOpacity>
+            </View>
+
+            {recentCustomers.length === 0 ? (
+              <Card style={styles.emptyCard}>
+                <Text style={styles.emptyText}>No customer records yet.</Text>
+              </Card>
+            ) : (
+              recentCustomers.map((cust) => (
+                <TouchableOpacity
+                  key={cust._id || cust.customerId}
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    navigation.navigate('CustomerProfile', { customerId: cust.customerId })
+                  }
+                >
+                  <Card style={styles.customerCard}>
+                    <View style={styles.customerCardRow}>
+                      <View style={styles.avatarCircle}>
+                        <Text style={styles.avatarInitial}>
+                          {cust.fullName ? cust.fullName[0].toUpperCase() : 'C'}
+                        </Text>
+                      </View>
+                      <View style={{ flex: 1, marginLeft: spacing.md }}>
+                        <Text style={styles.customerName}>{cust.fullName}</Text>
+                        <Text style={styles.customerMeta}>
+                          {cust.customerId} • LPG: {cust.gasConnectionDetails?.connectionNumber}
+                        </Text>
+                        <Text style={styles.customerMobile}>Mob: {cust.mobileNumber}</Text>
+                      </View>
+                      <Badge
+                        label={cust.status || 'Active'}
+                        variant={cust.status === 'Active' ? 'success' : 'pending'}
+                        size="sm"
+                      />
+                    </View>
+                  </Card>
+                </TouchableOpacity>
+              ))
+            )}
+
+            {/* Recent Activity Log */}
+            <Text style={[styles.sectionTitle, { marginTop: spacing.md }]}>Recent Activity</Text>
+            {recentActivity.length === 0 ? (
+              <Card style={styles.emptyCard}>
+                <Text style={styles.emptyText}>No recent actions recorded.</Text>
+              </Card>
+            ) : (
+              <Card style={{ padding: spacing.sm }}>
+                {recentActivity.map((act, index) => (
+                  <View
+                    key={act._id || index}
+                    style={[
+                      styles.activityItem,
+                      index < recentActivity.length - 1 && styles.activityBorder,
+                    ]}
+                  >
+                    <View style={styles.activityIcon}>
+                      <Ionicons
+                        name={getActionIcon(act.action) as any}
+                        size={16}
+                        color={colors.primary}
+                      />
+                    </View>
+                    <View style={{ flex: 1, marginLeft: spacing.sm }}>
+                      <Text style={styles.activityDesc}>{act.description}</Text>
+                      <Text style={styles.activityTime}>
+                        {new Date(act.timestamp).toLocaleString()}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </Card>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  headerActionBtn: {
+    padding: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderRadius: borderRadius.md,
+  },
+  scrollContent: {
+    padding: spacing.base,
+    paddingBottom: 110, // Safe padding prevents cutting off behind bottom navigation bar
+  },
+  sectionTitle: {
+    fontSize: typography.fontSizes.md,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.text,
+    marginBottom: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  viewAllText: {
+    color: colors.primary,
+    fontSize: typography.fontSizes.sm,
+    fontWeight: typography.fontWeights.bold,
+  },
+  quickActionsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.base,
+  },
+  actionCard: {
+    flex: 1,
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.md,
+    padding: spacing.sm,
+    alignItems: 'center',
+    marginHorizontal: 3,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    elevation: 2,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+  },
+  actionIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  actionText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.text,
+    textAlign: 'center',
+  },
+  metricsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  metricCard: {
+    width: '48.5%',
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  metricHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  metricLabel: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textSecondary,
+    fontWeight: typography.fontWeights.medium,
+  },
+  metricValue: {
+    fontSize: typography.fontSizes.xl,
+    fontWeight: typography.fontWeights.bold,
+  },
+  metricHint: {
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  docOverviewCard: {
+    backgroundColor: colors.lightBlue,
+    borderColor: '#BFDBFE',
+    marginBottom: spacing.md,
+  },
+  docOverviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  docIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  docOverviewTitle: {
+    fontSize: typography.fontSizes.sm,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.primary,
+  },
+  docOverviewSub: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  viewDocsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: colors.white,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  viewDocsText: {
+    fontSize: typography.fontSizes.xs,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.primary,
+  },
+  customerCard: {
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  customerCardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatarCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.lightBlue,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInitial: {
+    fontSize: typography.fontSizes.lg,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.primary,
+  },
+  customerName: {
+    fontSize: typography.fontSizes.sm,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.text,
+  },
+  customerMeta: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  customerMobile: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  activityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+  },
+  activityBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+  },
+  activityIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.lightBlue,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activityDesc: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.text,
+    fontWeight: typography.fontWeights.medium,
+  },
+  activityTime: {
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  emptyCard: {
+    padding: spacing.lg,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: typography.fontSizes.sm,
+    color: colors.textSecondary,
+  },
+});
