@@ -4,11 +4,15 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import mongoose from 'mongoose';
 import routes from './routes';
+import { ensureDbConnected } from './config/db';
 import { apiRateLimiter } from './middleware/rateLimiter';
 import { errorHandler } from './middleware/errorHandler';
 
 export const createApp = (): Application => {
   const app = express();
+
+  // Trust Vercel / reverse-proxy headers (required for express-rate-limit)
+  app.set('trust proxy', 1);
 
   // Security middleware
   app.use(helmet());
@@ -32,15 +36,44 @@ export const createApp = (): Application => {
     app.use(morgan('combined'));
   }
 
-  // Fail fast with a clear message if database is disconnected (except /api/health)
-  app.use('/api', (req, res, next) => {
-    if (req.path === '/health' || mongoose.connection.readyState === 1) {
+  // Root & health routes (accessible without DB requirement)
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      service: 'Shree Krishna Gas Agency API',
+      health: '/api/health',
+      dbReadyState: mongoose.connection.readyState,
+    });
+  });
+
+  app.get('/health', (_req, res) => {
+    res.status(200).json({
+      status: 'healthy',
+      service: 'Shree Krishna Gas Agency Backend',
+      dbReadyState: mongoose.connection.readyState,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Lazily ensure MongoDB connection on serverless cold starts and fail fast if unavailable
+  app.use('/api', async (req, res, next) => {
+    if (req.path === '/health') {
       return next();
     }
-    res.status(503).json({
-      success: false,
-      message: 'Database is not connected. Please start MongoDB and restart/retry.',
-    });
+    try {
+      await ensureDbConnected();
+      if (mongoose.connection.readyState !== 1) {
+        res.status(503).json({
+          success: false,
+          message:
+            'Database is not connected. Please verify MONGODB_URI and MongoDB Atlas Network Access.',
+        });
+        return;
+      }
+      next();
+    } catch (err) {
+      next(err);
+    }
   });
 
   // API Routes
