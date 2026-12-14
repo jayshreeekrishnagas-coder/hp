@@ -161,7 +161,7 @@ export const DocumentService = {
 
     const resolvedFileSize = blob.size || fileSize || 450000;
 
-    onProgress?.('Requesting secure Cloudflare R2 upload authorization...');
+    onProgress?.('Requesting secure upload authorization...');
     const uploadUrlRes = await this.getUploadUrl({
       customerId,
       documentType,
@@ -171,7 +171,7 @@ export const DocumentService = {
       fileSize: resolvedFileSize,
     });
 
-    onProgress?.('Uploading file directly to private Cloudflare R2 vault...');
+    onProgress?.('Uploading file securely to agency vault...');
     await this.uploadDirectToS3(uploadUrlRes.uploadUrl, blob, resolvedMimeType);
 
     onProgress?.('Confirming upload and saving agency record...');

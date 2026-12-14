@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, typography } from '../theme';
+import { colors } from '../theme';
+import { useAuthStore } from '../store/useAuthStore';
 
 // Screens
 import { SplashScreen } from '../screens/SplashScreen';
@@ -23,8 +24,16 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 // Bottom Tab Navigation with Safe Area Fix
-const MainTabs = () => {
+const MainTabs = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isLoading = useAuthStore((s) => s.isLoading);
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      navigation.replace('Login');
+    }
+  }, [isAuthenticated, isLoading, navigation]);
 
   // Dynamic padding calculation prevents navbar cut-off on Android gesture bar, 3-button nav & iOS
   const bottomPadding = Math.max(insets.bottom, Platform.OS === 'android' ? 10 : 8);

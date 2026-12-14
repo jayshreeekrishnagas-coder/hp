@@ -237,7 +237,7 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
         const successMessage = photoUploadError
           ? `Customer ${res.customer.fullName} registered with ID: ${res.customer.customerId}, but profile photograph upload failed:\n\n${photoUploadError}\n\nYou can retry uploading the photo from the Customer Profile screen.`
           : `Customer ${res.customer.fullName} registered successfully with ID: ${res.customer.customerId}${
-              photoUri ? ' with photograph uploaded to Cloudflare R2' : ''
+              photoUri ? ' along with profile photograph' : ''
             }. You can now upload KYC documents anytime.`;
 
         showAlert(

@@ -132,16 +132,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
             <Text style={styles.infoVal}>Domestic & Commercial</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoKey}>Regional Hub</Text>
-            <Text style={styles.infoVal}>Madhya Pradesh (ap-south-1)</Text>
+            <Text style={styles.infoKey}>Service Region</Text>
+            <Text style={styles.infoVal}>Madhya Pradesh</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoKey}>Document Vault</Text>
-            <Text style={styles.infoVal}>AWS S3 Encrypted (Mumbai)</Text>
+            <Text style={styles.infoKey}>Portal Access</Text>
+            <Text style={styles.infoVal}>Authorized Owner Only</Text>
           </View>
           <View style={styles.infoRow}>
-            <Text style={styles.infoKey}>Database</Text>
-            <Text style={styles.infoVal}>MongoDB Atlas (M0+ Cluster)</Text>
+            <Text style={styles.infoKey}>Session Security</Text>
+            <Text style={styles.infoVal}>7-Day Persistent Login</Text>
           </View>
         </Card>
 
@@ -178,17 +178,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
           </TouchableOpacity>
         </Card>
 
-        {/* Database Backup & System Info */}
+        {/* Application Info */}
         <Card style={styles.card}>
-          <Text style={styles.sectionHeading}>Backup & Reliability</Text>
+          <Text style={styles.sectionHeading}>System & Security</Text>
           <Text style={styles.backupText}>
-            Automated MongoDB Atlas snapshots are configured daily. S3 documents use server-side
-            encryption (AES-256) and bucket versioning. To restore from a backup, use the provided
-            backend CLI restore script.
+            All customer records, LPG connection details, and KYC documents are securely stored
+            and protected for authorized agency administration.
           </Text>
           <View style={styles.versionRow}>
             <Text style={styles.versionLabel}>Application Version</Text>
-            <Text style={styles.versionNumber}>v1.0.0 (Production Release)</Text>
+            <Text style={styles.versionNumber}>v1.0.0</Text>
           </View>
         </Card>
 

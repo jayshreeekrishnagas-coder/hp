@@ -1,5 +1,6 @@
 import { Response } from 'express';
 import { z } from 'zod';
+import ExcelJS from 'exceljs';
 import { Customer } from '../models/Customer';
 import { CustomerDocument } from '../models/CustomerDocument';
 import { DocumentType } from '../models/DocumentType';
@@ -479,6 +480,242 @@ export class CustomerController {
         success: false,
         message: 'Search query failed',
         error: error.message,
+      });
+    }
+  }
+
+  static async exportCustomersExcel(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const escapeRegex = (val: string) => val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+      const search = (req.query.search as string)?.trim();
+      const status = (req.query.status as string)?.trim();
+      const connectionType = (req.query.connectionType as string)?.trim();
+      const connectionStatus = (req.query.connectionStatus as string)?.trim();
+      const gender = (req.query.gender as string)?.trim();
+      const villageCity = (req.query.villageCity as string)?.trim();
+      const district = (req.query.district as string)?.trim();
+      const kycStatus = (req.query.kycStatus as string)?.trim();
+      const fromDateStr = (req.query.fromDate as string)?.trim();
+      const toDateStr = (req.query.toDate as string)?.trim();
+
+      const filter: any = { isDeleted: false };
+
+      if (search) {
+        const regex = new RegExp(escapeRegex(search), 'i');
+        filter.$or = [
+          { customerId: regex },
+          { fullName: regex },
+          { mobileNumber: regex },
+          { 'gasConnectionDetails.connectionNumber': regex },
+          { 'gasConnectionDetails.consumerNumber': regex },
+        ];
+      }
+
+      if (status && status !== 'All') filter.status = status;
+      if (connectionType && connectionType !== 'All') {
+        filter['gasConnectionDetails.connectionType'] = connectionType;
+      }
+      if (connectionStatus && connectionStatus !== 'All') {
+        filter['gasConnectionDetails.connectionStatus'] = connectionStatus;
+      }
+      if (gender && gender !== 'All') filter.gender = gender;
+      if (villageCity) {
+        filter['address.villageCity'] = new RegExp(escapeRegex(villageCity), 'i');
+      }
+      if (district) {
+        filter['address.district'] = new RegExp(escapeRegex(district), 'i');
+      }
+
+      if (fromDateStr || toDateStr) {
+        const dateFilter: any = {};
+        if (fromDateStr) {
+          const from = new Date(fromDateStr);
+          if (isNaN(from.getTime())) {
+            res.status(400).json({
+              success: false,
+              message: 'Invalid From Date format. Please use YYYY-MM-DD.',
+            });
+            return;
+          }
+          dateFilter.$gte = from;
+        }
+        if (toDateStr) {
+          const to = new Date(toDateStr);
+          if (isNaN(to.getTime())) {
+            res.status(400).json({
+              success: false,
+              message: 'Invalid To Date format. Please use YYYY-MM-DD.',
+            });
+            return;
+          }
+          to.setHours(23, 59, 59, 999);
+          dateFilter.$lte = to;
+        }
+        filter.createdAt = dateFilter;
+      }
+
+      const customers = await Customer.find(filter).sort({ createdAt: -1 }).lean();
+      const customerIds = customers.map((c) => c.customerId);
+
+      const [requiredDocs, uploadedDocs] = await Promise.all([
+        DocumentType.find({ isActive: true, isRequired: true }).select('name').lean(),
+        customerIds.length > 0
+          ? CustomerDocument.find({
+              customerId: { $in: customerIds },
+              status: { $in: ['Uploaded', 'Replaced'] },
+            })
+              .select('customerId documentType')
+              .lean()
+          : Promise.resolve([]),
+      ]);
+
+      const requiredNames = requiredDocs.map((d) => d.name);
+      const uploadedByCustomer = new Map<string, Set<string>>();
+      uploadedDocs.forEach((doc) => {
+        if (!uploadedByCustomer.has(doc.customerId)) {
+          uploadedByCustomer.set(doc.customerId, new Set());
+        }
+        uploadedByCustomer.get(doc.customerId)!.add(doc.documentType);
+      });
+
+      const rows = customers
+        .map((c) => {
+          const uploadedSet = uploadedByCustomer.get(c.customerId) || new Set<string>();
+          const missingRequired = requiredNames.filter((name) => !uploadedSet.has(name));
+          const isComplete = requiredNames.length === 0 || missingRequired.length === 0;
+          const uploadedRequiredCount = requiredNames.length - missingRequired.length;
+
+          return {
+            customer: c,
+            kycLabel: isComplete ? 'Complete' : 'Pending',
+            docsSummary: `${uploadedRequiredCount}/${requiredNames.length} Required (${uploadedSet.size} Total)`,
+            missingText: missingRequired.join(', ') || 'None',
+          };
+        })
+        .filter((item) => {
+          if (!kycStatus || kycStatus === 'All') return true;
+          return item.kycLabel === kycStatus;
+        });
+
+      if (rows.length === 0) {
+        res.status(404).json({
+          success: false,
+          message: 'No customer records found matching the selected filters.',
+        });
+        return;
+      }
+
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'Shree Krishna Gas Agency';
+      workbook.created = new Date();
+
+      const sheet = workbook.addWorksheet('Customers', {
+        views: [{ state: 'frozen', ySplit: 1 }],
+      });
+
+      sheet.columns = [
+        { header: 'Customer ID', key: 'customerId', width: 14 },
+        { header: 'Full Name', key: 'fullName', width: 24 },
+        { header: 'Mobile Number', key: 'mobileNumber', width: 15 },
+        { header: 'Alternate Mobile', key: 'alternateMobileNumber', width: 16 },
+        { header: 'Gender', key: 'gender', width: 10 },
+        { header: 'Date of Birth', key: 'dateOfBirth', width: 14 },
+        { header: 'Account Status', key: 'status', width: 15 },
+        { header: 'Gas Connection No.', key: 'connectionNumber', width: 20 },
+        { header: 'Consumer No.', key: 'consumerNumber', width: 16 },
+        { header: 'Connection Type', key: 'connectionType', width: 18 },
+        { header: 'Connection Status', key: 'connectionStatus', width: 18 },
+        { header: 'Cylinders', key: 'cylinderCount', width: 11 },
+        { header: 'Regulators', key: 'regulatorCount', width: 11 },
+        { header: 'House / Flat No.', key: 'houseNumber', width: 18 },
+        { header: 'Street / Locality', key: 'streetLocality', width: 24 },
+        { header: 'Village / City', key: 'villageCity', width: 18 },
+        { header: 'District', key: 'district', width: 16 },
+        { header: 'State', key: 'state', width: 18 },
+        { header: 'PIN Code', key: 'pinCode', width: 12 },
+        { header: 'Full Address', key: 'fullAddress', width: 36 },
+        { header: 'KYC Status', key: 'kycStatus', width: 13 },
+        { header: 'Documents Uploaded', key: 'docsSummary', width: 22 },
+        { header: 'Missing Required Docs', key: 'missingDocs', width: 30 },
+        { header: 'Agency Notes', key: 'agencyNotes', width: 28 },
+        { header: 'Registered Date', key: 'createdAt', width: 18 },
+      ];
+
+      const headerRow = sheet.getRow(1);
+      headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      headerRow.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF1E3A8A' },
+      };
+      headerRow.alignment = { vertical: 'middle', horizontal: 'left' };
+      headerRow.height = 24;
+
+      rows.forEach(({ customer: c, kycLabel, docsSummary, missingText }) => {
+        sheet.addRow({
+          customerId: c.customerId,
+          fullName: c.fullName,
+          mobileNumber: c.mobileNumber,
+          alternateMobileNumber: c.alternateMobileNumber || '',
+          gender: c.gender || '',
+          dateOfBirth: c.dateOfBirth ? new Date(c.dateOfBirth).toISOString().split('T')[0] : '',
+          status: c.status,
+          connectionNumber: c.gasConnectionDetails?.connectionNumber || '',
+          consumerNumber: c.gasConnectionDetails?.consumerNumber || '',
+          connectionType: c.gasConnectionDetails?.connectionType || '',
+          connectionStatus: c.gasConnectionDetails?.connectionStatus || '',
+          cylinderCount: c.gasConnectionDetails?.cylinderCount ?? 1,
+          regulatorCount: c.gasConnectionDetails?.regulatorCount ?? 1,
+          houseNumber: c.address?.houseNumber || '',
+          streetLocality: c.address?.streetLocality || '',
+          villageCity: c.address?.villageCity || '',
+          district: c.address?.district || '',
+          state: c.address?.state || '',
+          pinCode: c.address?.pinCode || '',
+          fullAddress: c.address?.fullAddress || '',
+          kycStatus: kycLabel,
+          docsSummary,
+          missingDocs: missingText,
+          agencyNotes: c.gasConnectionDetails?.agencyNotes || '',
+          createdAt: c.createdAt ? new Date(c.createdAt).toISOString().split('T')[0] : '',
+        });
+      });
+
+      sheet.autoFilter = {
+        from: 'A1',
+        to: 'Y1',
+      };
+
+      const buffer = await workbook.xlsx.writeBuffer();
+
+      await ActivityService.log({
+        actorId: req.owner?.id || 'system',
+        action: 'EXCEL_EXPORT',
+        entityType: 'Customer',
+        entityId: 'EXPORT',
+        description: `Exported ${rows.length} customer records to Excel`,
+        metadata: {
+          count: rows.length,
+          filters: { status, connectionType, connectionStatus, kycStatus, villageCity, district },
+        },
+      });
+
+      const fileDate = new Date().toISOString().split('T')[0];
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="SKG_Customers_${fileDate}.xlsx"`
+      );
+      res.send(Buffer.from(buffer));
+    } catch (error: any) {
+      console.error('[CustomerController.exportCustomersExcel]', error);
+      res.status(500).json({
+        success: false,
+        message: formatErrorMessage(error, 'Failed to export customers to Excel'),
       });
     }
   }

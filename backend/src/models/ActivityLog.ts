@@ -9,6 +9,7 @@ export type ActivityAction =
   | 'DOCUMENT_REPLACED'
   | 'DOCUMENT_DELETED'
   | 'EXCEL_IMPORT'
+  | 'EXCEL_EXPORT'
   | 'LOGIN_SUCCESS'
   | 'LOGIN_FAILED'
   | 'PASSWORD_CHANGED'

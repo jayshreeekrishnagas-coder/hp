@@ -189,14 +189,14 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
       setUploadModalVisible(false);
       showAlert(
         'Upload Successful',
-        `${selectedUploadType.name} uploaded securely to Cloudflare R2.`
+        `${selectedUploadType.name} uploaded securely to agency vault.`
       );
       fetchProfile();
     } catch (err: any) {
       console.error('[Upload error]', err);
       showAlert(
         'Upload Failed',
-        getErrorMessage(err, 'Unable to upload file to Cloudflare R2.')
+        getErrorMessage(err, 'Unable to upload file to storage.')
       );
     } finally {
       setUploading(false);

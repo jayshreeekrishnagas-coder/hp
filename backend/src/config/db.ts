@@ -1,19 +1,40 @@
 import mongoose from 'mongoose';
 import { env } from './env';
 
+let isConnecting = false;
+let retryTimer: NodeJS.Timeout | null = null;
+
 export const connectDB = async (): Promise<void> => {
+  if (mongoose.connection.readyState === 1 || isConnecting) {
+    return;
+  }
+
+  isConnecting = true;
   try {
     const conn = await mongoose.connect(env.MONGODB_URI, {
       maxPoolSize: 20,
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 15000,
       socketTimeoutMS: 45000,
     });
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
     console.log(`[MongoDB] Connected successfully to ${conn.connection.host}/${conn.connection.name}`);
   } catch (error) {
     console.error('[MongoDB] Connection error:', error);
     if (env.NODE_ENV === 'production') {
       process.exit(1);
     }
+    // Auto-retry in development if initial Atlas handshake fails or times out
+    if (!retryTimer) {
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        connectDB();
+      }, 5000);
+    }
+  } finally {
+    isConnecting = false;
   }
 };
 

@@ -182,7 +182,7 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
     <View style={styles.container}>
       <Header
         title="Documents Vault"
-        subtitle={`${total} Total S3 Encrypted Documents`}
+        subtitle={`${total} Total Customer Documents`}
       />
 
       <View style={styles.filterSection}>

@@ -5,6 +5,7 @@ import { authenticateOwner } from '../middleware/auth';
 const router = Router();
 
 router.get('/search', authenticateOwner, CustomerController.searchCustomers);
+router.get('/export', authenticateOwner, CustomerController.exportCustomersExcel);
 router.post('/', authenticateOwner, CustomerController.createCustomer);
 router.get('/', authenticateOwner, CustomerController.getCustomers);
 router.get('/:id', authenticateOwner, CustomerController.getCustomerById);

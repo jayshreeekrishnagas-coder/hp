@@ -6,14 +6,17 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
+  Modal,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme';
-import { Card, Badge, Header, LoadingSpinner } from '../components';
+import { Card, Badge, Header, LoadingSpinner, Input, Button } from '../components';
 import { DashboardService, DashboardStats, ActivityItem } from '../services/dashboard.service';
+import { CustomerService } from '../services/customer.service';
 import { useAuthStore } from '../store/useAuthStore';
 import { getErrorMessage } from '../utils/errorHelper';
+import { showAlert } from '../utils/alertHelper';
 
 interface DashboardScreenProps {
   navigation: any;
@@ -27,6 +30,57 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+
+  // Export Excel Modal & Filters
+  const [exportModalVisible, setExportModalVisible] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [expSearch, setExpSearch] = useState('');
+  const [expStatus, setExpStatus] = useState('All');
+  const [expKycStatus, setExpKycStatus] = useState('All');
+  const [expConnType, setExpConnType] = useState('All');
+  const [expConnStatus, setExpConnStatus] = useState('All');
+  const [expGender, setExpGender] = useState('All');
+  const [expVillage, setExpVillage] = useState('');
+  const [expDistrict, setExpDistrict] = useState('');
+  const [expFromDate, setExpFromDate] = useState('');
+  const [expToDate, setExpToDate] = useState('');
+
+  const resetExportFilters = () => {
+    setExpSearch('');
+    setExpStatus('All');
+    setExpKycStatus('All');
+    setExpConnType('All');
+    setExpConnStatus('All');
+    setExpGender('All');
+    setExpVillage('');
+    setExpDistrict('');
+    setExpFromDate('');
+    setExpToDate('');
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      setExporting(true);
+      await CustomerService.exportCustomersExcel({
+        search: expSearch,
+        status: expStatus,
+        kycStatus: expKycStatus,
+        connectionType: expConnType,
+        connectionStatus: expConnStatus,
+        gender: expGender,
+        villageCity: expVillage,
+        district: expDistrict,
+        fromDate: expFromDate,
+        toDate: expToDate,
+      });
+      setExportModalVisible(false);
+      showAlert('Export Ready', 'Customer records Excel (.xlsx) downloaded successfully.');
+    } catch (err: any) {
+      showAlert('Export Failed', getErrorMessage(err, 'Failed to export customers to Excel.'));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -145,12 +199,12 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
               <TouchableOpacity
                 style={styles.actionCard}
                 activeOpacity={0.8}
-                onPress={() => navigation.navigate('ExcelImport')}
+                onPress={() => setExportModalVisible(true)}
               >
-                <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
-                  <Ionicons name="cloud-upload" size={24} color="#D97706" />
+                <View style={[styles.actionIconBox, { backgroundColor: '#DCFCE7' }]}>
+                  <Ionicons name="download" size={24} color="#15803D" />
                 </View>
-                <Text style={styles.actionText}>Import Excel</Text>
+                <Text style={styles.actionText}>Export Excel</Text>
               </TouchableOpacity>
             </View>
 
@@ -210,10 +264,10 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
                 </View>
                 <View style={{ flex: 1, marginLeft: spacing.md }}>
                   <Text style={styles.docOverviewTitle}>
-                    {stats?.totalUploadedDocuments ?? 0} S3 Encrypted Documents
+                    {stats?.totalUploadedDocuments ?? 0} Verified Documents
                   </Text>
                   <Text style={styles.docOverviewSub}>
-                    Private AWS vault in Mumbai region for Aadhaar, KYC & agreements
+                    Secure agency vault for Aadhaar, KYC & gas connection documents
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -308,6 +362,165 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
           </>
         )}
       </ScrollView>
+
+      {/* Export Customers Excel Modal with All Filters */}
+      <Modal visible={exportModalVisible} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={styles.modalTitle}>Export Customers to Excel</Text>
+                <Text style={styles.modalSubtitle}>Apply any filters or leave as All to export full list</Text>
+              </View>
+              <TouchableOpacity onPress={() => !exporting && setExportModalVisible(false)}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 430 }} showsVerticalScrollIndicator={false}>
+              <Input
+                label="Search (Name / ID / Mobile / LPG No.)"
+                placeholder="Optional search keyword..."
+                value={expSearch}
+                onChangeText={setExpSearch}
+              />
+
+              <Text style={styles.filterLabel}>Account Status</Text>
+              <View style={styles.chipRow}>
+                {['All', 'Active', 'Pending KYC', 'Inactive'].map((opt) => (
+                  <TouchableOpacity
+                    key={opt}
+                    style={[styles.chip, expStatus === opt && styles.chipActive]}
+                    onPress={() => setExpStatus(opt)}
+                  >
+                    <Text style={[styles.chipText, expStatus === opt && styles.chipTextActive]}>
+                      {opt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.filterLabel}>KYC Document Status</Text>
+              <View style={styles.chipRow}>
+                {['All', 'Complete', 'Pending'].map((opt) => (
+                  <TouchableOpacity
+                    key={opt}
+                    style={[styles.chip, expKycStatus === opt && styles.chipActive]}
+                    onPress={() => setExpKycStatus(opt)}
+                  >
+                    <Text style={[styles.chipText, expKycStatus === opt && styles.chipTextActive]}>
+                      {opt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.filterLabel}>Gas Connection Type</Text>
+              <View style={styles.chipRow}>
+                {['All', 'Domestic 14.2kg', 'Commercial 19kg', 'Ujjwala PMUY', '5kg Domestic'].map((opt) => (
+                  <TouchableOpacity
+                    key={opt}
+                    style={[styles.chip, expConnType === opt && styles.chipActive]}
+                    onPress={() => setExpConnType(opt)}
+                  >
+                    <Text style={[styles.chipText, expConnType === opt && styles.chipTextActive]}>
+                      {opt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.filterLabel}>Connection Status</Text>
+              <View style={styles.chipRow}>
+                {['All', 'Active', 'Pending Verification', 'Suspended', 'Surrendered'].map((opt) => (
+                  <TouchableOpacity
+                    key={opt}
+                    style={[styles.chip, expConnStatus === opt && styles.chipActive]}
+                    onPress={() => setExpConnStatus(opt)}
+                  >
+                    <Text style={[styles.chipText, expConnStatus === opt && styles.chipTextActive]}>
+                      {opt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.filterLabel}>Gender</Text>
+              <View style={styles.chipRow}>
+                {['All', 'Male', 'Female', 'Other'].map((opt) => (
+                  <TouchableOpacity
+                    key={opt}
+                    style={[styles.chip, expGender === opt && styles.chipActive]}
+                    onPress={() => setExpGender(opt)}
+                  >
+                    <Text style={[styles.chipText, expGender === opt && styles.chipTextActive]}>
+                      {opt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View style={styles.twoColRow}>
+                <View style={{ flex: 1, marginRight: spacing.sm }}>
+                  <Input
+                    label="Village / City"
+                    placeholder="e.g. Indore"
+                    value={expVillage}
+                    onChangeText={setExpVillage}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label="District"
+                    placeholder="e.g. Indore"
+                    value={expDistrict}
+                    onChangeText={setExpDistrict}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.twoColRow}>
+                <View style={{ flex: 1, marginRight: spacing.sm }}>
+                  <Input
+                    label="From Date (YYYY-MM-DD)"
+                    placeholder="e.g. 2026-01-01"
+                    value={expFromDate}
+                    onChangeText={setExpFromDate}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label="To Date (YYYY-MM-DD)"
+                    placeholder="e.g. 2026-12-31"
+                    value={expToDate}
+                    onChangeText={setExpToDate}
+                  />
+                </View>
+              </View>
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
+              <Button
+                title="Reset"
+                variant="secondary"
+                size="md"
+                onPress={resetExportFilters}
+                disabled={exporting}
+                style={{ flex: 1, marginRight: spacing.sm }}
+              />
+              <Button
+                title="Download Excel (.xlsx)"
+                variant="primary"
+                size="md"
+                loading={exporting}
+                icon={<Ionicons name="download-outline" size={16} color={colors.white} />}
+                onPress={handleExportExcel}
+                style={{ flex: 2 }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -556,5 +769,73 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: typography.fontSizes.xs,
     fontWeight: typography.fontWeights.bold,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: colors.white,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: spacing.xl,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: spacing.md,
+  },
+  modalTitle: {
+    fontSize: typography.fontSizes.lg,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.text,
+  },
+  modalSubtitle: {
+    fontSize: typography.fontSizes.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  filterLabel: {
+    fontSize: typography.fontSizes.xs,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.text,
+    marginBottom: 6,
+    marginTop: spacing.xs,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: spacing.sm,
+  },
+  chip: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: borderRadius.full,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    fontWeight: typography.fontWeights.medium,
+  },
+  chipTextActive: {
+    color: colors.white,
+    fontWeight: typography.fontWeights.bold,
+  },
+  twoColRow: {
+    flexDirection: 'row',
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    marginTop: spacing.md,
   },
 });

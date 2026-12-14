@@ -98,7 +98,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
             <Text style={styles.pdfTitle}>{title}</Text>
             <Text style={styles.pdfFilename}>{fileName}</Text>
             <Text style={styles.pdfNote}>
-              PDF Document secured by AWS S3 private encryption.
+              PDF Document stored securely in private agency vault.
             </Text>
 
             <View style={styles.pdfActionRow}>
