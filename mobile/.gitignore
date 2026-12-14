@@ -8,6 +8,10 @@ server/node_modules/
 .expo/
 client/.expo/
 */.expo/
+android/
+ios/
+*.keystore
+*.jks
 dist/
 client/dist/
 server/dist/

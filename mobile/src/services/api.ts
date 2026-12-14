@@ -2,9 +2,10 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import { useAuthStore } from '../store/useAuthStore';
 
-// In Android emulator 10.0.2.2 points to host machine localhost; on physical devices or web localhost works.
+// Use EXPO_PUBLIC_API_URL in production/CI builds; fall back to local dev URLs otherwise.
 const DEFAULT_API_URL =
-  Platform.OS === 'android' ? 'http://10.0.2.2:5000/api' : 'http://localhost:5000/api';
+  process.env.EXPO_PUBLIC_API_URL ||
+  (Platform.OS === 'android' ? 'http://10.0.2.2:5000/api' : 'http://localhost:5000/api');
 
 export const apiClient = axios.create({
   baseURL: DEFAULT_API_URL,

@@ -1,4 +1,5 @@
 import { apiClient } from './api';
+import { optimizeFileForUpload } from '../utils/imageCompressor';
 
 export interface CustomerDocument {
   _id: string;
@@ -139,12 +140,23 @@ export const DocumentService = {
     } = params;
 
     onProgress?.('Preparing file for secure upload...');
-    const blob = await (await fetch(fileUri)).blob();
+    const rawBlob = await (await fetch(fileUri)).blob();
 
-    const resolvedMimeType =
+    const initialMimeType =
       (mimeType && mimeType !== 'application/octet-stream' ? mimeType : '') ||
-      (blob.type && blob.type !== 'application/octet-stream' ? blob.type : '') ||
+      (rawBlob.type && rawBlob.type !== 'application/octet-stream' ? rawBlob.type : '') ||
       'image/jpeg';
+
+    onProgress?.('Optimizing file size while preserving quality...');
+    const optimized = await optimizeFileForUpload({
+      fileUri,
+      originalBlob: rawBlob,
+      mimeType: initialMimeType,
+      category,
+    });
+
+    const resolvedBlob = optimized.blob;
+    const resolvedMimeType = optimized.mimeType;
 
     const extFromMime =
       resolvedMimeType === 'application/pdf'
@@ -154,12 +166,16 @@ export const DocumentService = {
         : '.jpg';
 
     const safeBase = documentType.replace(/\s+/g, '_');
-    const resolvedFileName =
+    let resolvedFileName =
       originalFileName && originalFileName.includes('.')
         ? originalFileName
         : `${safeBase}_${Date.now()}${extFromMime}`;
 
-    const resolvedFileSize = blob.size || fileSize || 450000;
+    if (optimized.wasCompressed && !resolvedFileName.toLowerCase().endsWith('.jpg') && !resolvedFileName.toLowerCase().endsWith('.jpeg')) {
+      resolvedFileName = resolvedFileName.replace(/\.[^.]+$/, '') + '.jpg';
+    }
+
+    const resolvedFileSize = resolvedBlob.size || fileSize || 450000;
 
     onProgress?.('Requesting secure upload authorization...');
     const uploadUrlRes = await this.getUploadUrl({
@@ -172,7 +188,7 @@ export const DocumentService = {
     });
 
     onProgress?.('Uploading file securely to agency vault...');
-    await this.uploadDirectToS3(uploadUrlRes.uploadUrl, blob, resolvedMimeType);
+    await this.uploadDirectToS3(uploadUrlRes.uploadUrl, resolvedBlob, resolvedMimeType);
 
     onProgress?.('Confirming upload and saving agency record...');
     return await this.confirmUpload({
