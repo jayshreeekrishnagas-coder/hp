@@ -1,11 +1,15 @@
 import axios from 'axios';
-import { Platform } from 'react-native';
 import { useAuthStore } from '../store/useAuthStore';
 
-// Use EXPO_PUBLIC_API_URL in production/CI builds; fall back to local dev URLs otherwise.
-const DEFAULT_API_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === 'android' ? 'http://10.0.2.2:5000/api' : 'http://localhost:5000/api');
+const PRODUCTION_API_URL = 'https://hp-kappa-three.vercel.app/api';
+
+const normalizeApiUrl = (rawUrl?: string): string => {
+  const cleaned = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (!cleaned) return PRODUCTION_API_URL;
+  return cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`;
+};
+
+const DEFAULT_API_URL = normalizeApiUrl(process.env.EXPO_PUBLIC_API_URL);
 
 export const apiClient = axios.create({
   baseURL: DEFAULT_API_URL,

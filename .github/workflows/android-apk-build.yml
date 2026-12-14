@@ -166,7 +166,7 @@ jobs:
         working-directory: mobile/android
         env:
           NODE_ENV: production
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || '' }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://hp-kappa-three.vercel.app/api' }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'skg2026pass' }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'shreekrishnagas' }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || 'skg2026pass' }}

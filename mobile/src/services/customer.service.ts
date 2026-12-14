@@ -155,7 +155,7 @@ export const CustomerService = {
       }
     });
 
-    const baseUrl = apiClient.defaults.baseURL || 'http://localhost:5000/api';
+    const baseUrl = apiClient.defaults.baseURL || 'https://hp-kappa-three.vercel.app/api';
     const qs = params.toString();
     const url = `${baseUrl}/customers/export${qs ? `?${qs}` : ''}`;
     const token = useAuthStore.getState().token;
