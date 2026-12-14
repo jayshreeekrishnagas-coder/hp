@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,9 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
+  Image,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { Card, Badge, Header, Input, DocumentStatusIndicator, EmptyState, LoadingSpinner } from '../components';
@@ -76,9 +78,11 @@ export const CustomerListScreen: React.FC<CustomerListScreenProps> = ({ navigati
     [search, selectedStatus, selectedConnType]
   );
 
-  useEffect(() => {
-    fetchCustomers(1, false);
-  }, [fetchCustomers]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchCustomers(1, false);
+    }, [fetchCustomers])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -124,9 +128,13 @@ export const CustomerListScreen: React.FC<CustomerListScreenProps> = ({ navigati
 
           <View style={styles.nameRow}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarLetter}>
-                {item.fullName ? item.fullName[0].toUpperCase() : 'C'}
-              </Text>
+              {item.photographUrl ? (
+                <Image source={{ uri: item.photographUrl }} style={styles.avatarImg} />
+              ) : (
+                <Text style={styles.avatarLetter}>
+                  {item.fullName ? item.fullName[0].toUpperCase() : 'C'}
+                </Text>
+              )}
             </View>
             <View style={{ flex: 1, marginLeft: spacing.sm }}>
               <Text style={styles.fullName}>{item.fullName}</Text>
@@ -372,6 +380,11 @@ const styles = StyleSheet.create({
     borderColor: '#BFDBFE',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
   },
   avatarLetter: {
     fontSize: typography.fontSizes.md,

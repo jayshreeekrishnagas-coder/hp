@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +13,7 @@ import { colors, typography, spacing, borderRadius } from '../theme';
 import { Header, Card, Button, Badge } from '../components';
 import { ImportService, ImportPreviewRow } from '../services/import.service';
 import { getErrorMessage } from '../utils/errorHelper';
+import { showAlert } from '../utils/alertHelper';
 
 interface ExcelImportScreenProps {
   navigation: any;
@@ -87,7 +87,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
         });
       }
     } catch (err: any) {
-      Alert.alert('Inspection Error', getErrorMessage(err, 'Failed to inspect Excel file. Please ensure it is a valid .xlsx workbook.'));
+      showAlert('Inspection Error', getErrorMessage(err, 'Failed to inspect Excel file. Please ensure it is a valid .xlsx workbook.'));
     } finally {
       setInspecting(false);
     }
@@ -96,7 +96,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
   // Preview with mapped columns
   const handlePreviewMapped = async () => {
     if (!selectedFile) {
-      Alert.alert('Excel File Required', 'Please select an Excel (.xlsx) file first in Step 1.');
+      showAlert('Excel File Required', 'Please select an Excel (.xlsx) file first in Step 1.');
       return;
     }
 
@@ -106,7 +106,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
     if (!connCol) missing.push('Gas Connection Number column');
 
     if (missing.length > 0) {
-      Alert.alert(
+      showAlert(
         'Column Mapping Incomplete',
         `Please map the following required columns before generating preview:\n\n• ${missing.join('\n• ')}`
       );
@@ -138,7 +138,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
         setValidCount(res.preview.validCount || 0);
       }
     } catch (err: any) {
-      Alert.alert('Preview Failed', getErrorMessage(err, 'Failed to generate preview from the selected Excel file.'));
+      showAlert('Preview Failed', getErrorMessage(err, 'Failed to generate preview from the selected Excel file.'));
     } finally {
       setInspecting(false);
     }
@@ -147,7 +147,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
   // Execute Import
   const handleConfirmImport = async () => {
     if (!selectedFile) {
-      Alert.alert('Excel File Required', 'Please select an Excel (.xlsx) file first in Step 1.');
+      showAlert('Excel File Required', 'Please select an Excel (.xlsx) file first in Step 1.');
       return;
     }
 
@@ -157,7 +157,7 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
     if (!connCol) missing.push('Gas Connection Number column');
 
     if (missing.length > 0) {
-      Alert.alert(
+      showAlert(
         'Column Mapping Incomplete',
         `Please map the following required columns before importing:\n\n• ${missing.join('\n• ')}`
       );
@@ -185,13 +185,13 @@ export const ExcelImportScreen: React.FC<ExcelImportScreenProps> = ({ navigation
       const res = await ImportService.confirmImport(formData);
       if (res.success) {
         setImportResult(res.job);
-        Alert.alert(
+        showAlert(
           'Import Completed',
           `Successfully imported ${res.job.successfulRows} customer records! Customer IDs generated from SKG-10001 onwards.`
         );
       }
     } catch (err: any) {
-      Alert.alert('Import Failed', getErrorMessage(err, 'Import execution failed. Please verify the spreadsheet and try again.'));
+      showAlert('Import Failed', getErrorMessage(err, 'Import execution failed. Please verify the spreadsheet and try again.'));
     } finally {
       setImporting(false);
     }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,13 +7,14 @@ import {
   TouchableOpacity,
   RefreshControl,
   Share,
-  Alert,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { Header, Card, Badge, Input, EmptyState, LoadingSpinner } from '../components';
 import { DocumentService, CustomerDocument } from '../services/document.service';
 import { getErrorMessage } from '../utils/errorHelper';
+import { showAlert } from '../utils/alertHelper';
 
 interface DocumentsOverviewScreenProps {
   navigation: any;
@@ -66,9 +67,11 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
     [selectedCategory, searchCustId]
   );
 
-  useEffect(() => {
-    fetchDocuments(1);
-  }, [fetchDocuments]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchDocuments(1);
+    }, [fetchDocuments])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -85,7 +88,7 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
         viewUrl: res.viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Preview Failed', getErrorMessage(err, 'Failed to generate view URL.'));
+      showAlert('Preview Failed', getErrorMessage(err, 'Failed to generate view URL.'));
     }
   };
 
@@ -98,7 +101,7 @@ export const DocumentsOverviewScreen: React.FC<DocumentsOverviewScreenProps> = (
         url: res.viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Share Failed', getErrorMessage(err, 'Failed to share document.'));
+      showAlert('Share Failed', getErrorMessage(err, 'Failed to share document.'));
     }
   };
 

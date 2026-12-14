@@ -31,6 +31,14 @@ export function formatErrorMessage(error: any, fallback = 'Operation failed'): s
   }
 
   if (error.message && typeof error.message === 'string') {
+    if (
+      error.message.includes('buffering timed out') ||
+      error.message.includes('Server selection timed out') ||
+      error.message.includes('Topology is closed')
+    ) {
+      return 'Database connection is unavailable. Please make sure MongoDB is running and try again.';
+    }
+
     // If error.message is stringified JSON from Zod
     if (error.message.startsWith('[') && error.message.endsWith(']')) {
       try {

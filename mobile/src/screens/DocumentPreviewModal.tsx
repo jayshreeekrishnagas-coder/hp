@@ -6,14 +6,14 @@ import {
   Image,
   TouchableOpacity,
   Share,
-  Alert,
   ActivityIndicator,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system';
 import { colors, typography, spacing, borderRadius } from '../theme';
-import { Header, Button, LoadingSpinner } from '../components';
+import { Header, Button } from '../components';
+import { showAlert } from '../utils/alertHelper';
 
 interface DocumentPreviewModalProps {
   route: any;
@@ -36,7 +36,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         url: viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Share Failed', err.message);
+      showAlert('Share Failed', err.message);
     }
   };
 
@@ -51,12 +51,12 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       const downloadDest = `${FileSystem.documentDirectory}${fileName || 'document.pdf'}`;
       const downloadResult = await FileSystem.downloadAsync(viewUrl, downloadDest);
 
-      Alert.alert(
+      showAlert(
         'Downloaded Successfully',
         `File saved to device storage: ${downloadResult.uri}`
       );
     } catch (err: any) {
-      Alert.alert('Download Failed', err.message || 'Unable to download file.');
+      showAlert('Download Failed', err.message || 'Unable to download file.');
     } finally {
       setDownloading(false);
     }

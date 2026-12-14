@@ -30,6 +30,7 @@ export interface Customer {
   dateOfBirth?: string;
   gender?: 'Male' | 'Female' | 'Other';
   photographKey?: string;
+  photographUrl?: string;
   address: CustomerAddress;
   gasConnectionDetails: GasConnectionDetails;
   status: 'Active' | 'Inactive' | 'Pending KYC';

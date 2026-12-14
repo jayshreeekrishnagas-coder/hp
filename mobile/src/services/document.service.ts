@@ -97,7 +97,7 @@ export const DocumentService = {
   },
 
   /**
-   * Directly uploads the file buffer/blob to S3 via presigned PUT URL
+   * Directly uploads the file buffer/blob to S3/R2 via presigned PUT URL
    */
   async uploadDirectToS3(uploadUrl: string, blob: Blob | ArrayBuffer, mimeType: string) {
     const res = await fetch(uploadUrl, {
@@ -109,8 +109,80 @@ export const DocumentService = {
     });
 
     if (!res.ok) {
-      throw new Error(`S3 direct upload failed with status ${res.status}`);
+      throw new Error(`Storage direct upload failed with status ${res.status}`);
     }
     return true;
+  },
+
+  /**
+   * Full 3-step upload flow from a local file/data/blob URI to Cloudflare R2 / S3
+   */
+  async uploadFileFromUri(params: {
+    customerId: string;
+    documentType: string;
+    category: string;
+    fileUri: string;
+    originalFileName?: string;
+    mimeType?: string;
+    fileSize?: number;
+    onProgress?: (msg: string) => void;
+  }) {
+    const {
+      customerId,
+      documentType,
+      category,
+      fileUri,
+      originalFileName,
+      mimeType,
+      fileSize,
+      onProgress,
+    } = params;
+
+    onProgress?.('Preparing file for secure upload...');
+    const blob = await (await fetch(fileUri)).blob();
+
+    const resolvedMimeType =
+      (mimeType && mimeType !== 'application/octet-stream' ? mimeType : '') ||
+      (blob.type && blob.type !== 'application/octet-stream' ? blob.type : '') ||
+      'image/jpeg';
+
+    const extFromMime =
+      resolvedMimeType === 'application/pdf'
+        ? '.pdf'
+        : resolvedMimeType === 'image/png'
+        ? '.png'
+        : '.jpg';
+
+    const safeBase = documentType.replace(/\s+/g, '_');
+    const resolvedFileName =
+      originalFileName && originalFileName.includes('.')
+        ? originalFileName
+        : `${safeBase}_${Date.now()}${extFromMime}`;
+
+    const resolvedFileSize = blob.size || fileSize || 450000;
+
+    onProgress?.('Requesting secure Cloudflare R2 upload authorization...');
+    const uploadUrlRes = await this.getUploadUrl({
+      customerId,
+      documentType,
+      category,
+      originalFileName: resolvedFileName,
+      mimeType: resolvedMimeType,
+      fileSize: resolvedFileSize,
+    });
+
+    onProgress?.('Uploading file directly to private Cloudflare R2 vault...');
+    await this.uploadDirectToS3(uploadUrlRes.uploadUrl, blob, resolvedMimeType);
+
+    onProgress?.('Confirming upload and saving agency record...');
+    return await this.confirmUpload({
+      customerId,
+      documentType,
+      category,
+      s3Key: uploadUrlRes.s3Key,
+      originalFileName: resolvedFileName,
+      mimeType: resolvedMimeType,
+      fileSize: resolvedFileSize,
+    });
   },
 };

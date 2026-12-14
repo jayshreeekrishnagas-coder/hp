@@ -8,14 +8,15 @@ import {
   Platform,
   TouchableOpacity,
   Image,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { Header, Input, Button, Card } from '../components';
 import { CustomerService } from '../services/customer.service';
+import { DocumentService } from '../services/document.service';
 import { getErrorMessage } from '../utils/errorHelper';
+import { showAlert } from '../utils/alertHelper';
 
 interface AddCustomerScreenProps {
   navigation: any;
@@ -31,6 +32,11 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState<'Male' | 'Female' | 'Other' | null>(null);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoMeta, setPhotoMeta] = useState<{
+    fileName?: string;
+    mimeType?: string;
+    fileSize?: number;
+  } | null>(null);
 
   // 2. Address
   const [houseNumber, setHouseNumber] = useState('');
@@ -65,7 +71,7 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
       if (useCamera) {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
         if (status !== 'granted') {
-          Alert.alert('Permission Denied', 'Camera permission is required to capture photos.');
+          showAlert('Permission Denied', 'Camera permission is required to capture photos.');
           return;
         }
         result = await ImagePicker.launchCameraAsync({
@@ -76,7 +82,7 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
       } else {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
-          Alert.alert('Permission Denied', 'Gallery permission is required to select photos.');
+          showAlert('Permission Denied', 'Gallery permission is required to select photos.');
           return;
         }
         result = await ImagePicker.launchImageLibraryAsync({
@@ -87,10 +93,17 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
       }
 
       if (!result.canceled && result.assets[0]) {
-        setPhotoUri(result.assets[0].uri);
+        const asset = result.assets[0];
+        setPhotoUri(asset.uri);
+        setPhotoMeta({
+          fileName: asset.fileName || undefined,
+          mimeType: asset.mimeType || undefined,
+          fileSize: asset.fileSize || undefined,
+        });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.warn('[ImagePicker] Error:', err);
+      showAlert('Photo Selection Failed', getErrorMessage(err, 'Unable to select customer photograph.'));
     }
   };
 
@@ -146,7 +159,7 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
     setErrors(errs);
 
     if (missing.length > 0) {
-      Alert.alert(
+      showAlert(
         'Required Fields Incomplete',
         `Please correct or fill the following required details:\n\n• ${missing.join('\n• ')}`
       );
@@ -202,9 +215,34 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
       const res = await CustomerService.createCustomer(payload);
 
       if (res.success) {
-        Alert.alert(
-          'Customer Registered',
-          `Customer ${res.customer.fullName} registered successfully with ID: ${res.customer.customerId}. You can now upload KYC documents anytime.`,
+        let photoUploadError: string | null = null;
+
+        if (photoUri) {
+          try {
+            await DocumentService.uploadFileFromUri({
+              customerId: res.customer.customerId,
+              documentType: 'Profile Photograph',
+              category: 'profile',
+              fileUri: photoUri,
+              originalFileName: photoMeta?.fileName,
+              mimeType: photoMeta?.mimeType,
+              fileSize: photoMeta?.fileSize,
+            });
+          } catch (photoErr: any) {
+            console.warn('[AddCustomer] Profile photo upload failed:', photoErr);
+            photoUploadError = getErrorMessage(photoErr, 'Failed to upload photograph to cloud storage.');
+          }
+        }
+
+        const successMessage = photoUploadError
+          ? `Customer ${res.customer.fullName} registered with ID: ${res.customer.customerId}, but profile photograph upload failed:\n\n${photoUploadError}\n\nYou can retry uploading the photo from the Customer Profile screen.`
+          : `Customer ${res.customer.fullName} registered successfully with ID: ${res.customer.customerId}${
+              photoUri ? ' with photograph uploaded to Cloudflare R2' : ''
+            }. You can now upload KYC documents anytime.`;
+
+        showAlert(
+          photoUploadError ? 'Customer Registered (Photo Pending)' : 'Customer Registered',
+          successMessage,
           [
             {
               text: 'View Profile & Upload Docs',
@@ -220,7 +258,7 @@ export const AddCustomerScreen: React.FC<AddCustomerScreenProps> = ({ navigation
       }
     } catch (err: any) {
       const msg = getErrorMessage(err, 'Failed to register customer record.');
-      Alert.alert('Registration Failed', msg);
+      showAlert('Registration Failed', msg);
     } finally {
       setLoading(false);
     }

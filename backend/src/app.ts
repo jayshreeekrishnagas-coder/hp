@@ -2,6 +2,7 @@ import express, { Application } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import mongoose from 'mongoose';
 import routes from './routes';
 import { apiRateLimiter } from './middleware/rateLimiter';
 import { errorHandler } from './middleware/errorHandler';
@@ -30,6 +31,17 @@ export const createApp = (): Application => {
   if (process.env.NODE_ENV !== 'test') {
     app.use(morgan('combined'));
   }
+
+  // Fail fast with a clear message if database is disconnected (except /api/health)
+  app.use('/api', (req, res, next) => {
+    if (req.path === '/health' || mongoose.connection.readyState === 1) {
+      return next();
+    }
+    res.status(503).json({
+      success: false,
+      message: 'Database is not connected. Please start MongoDB and restart/retry.',
+    });
+  });
 
   // API Routes
   app.use('/api', routes);

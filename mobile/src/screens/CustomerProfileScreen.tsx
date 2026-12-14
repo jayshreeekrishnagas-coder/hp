@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Modal,
   Image,
   RefreshControl,
@@ -29,6 +28,7 @@ import {
 import { CustomerService, Customer } from '../services/customer.service';
 import { DocumentService, CustomerDocument } from '../services/document.service';
 import { getErrorMessage } from '../utils/errorHelper';
+import { showAlert } from '../utils/alertHelper';
 
 interface CustomerProfileScreenProps {
   route: any;
@@ -74,6 +74,12 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
   const [editDistrict, setEditDistrict] = useState('');
   const [editState, setEditState] = useState('');
   const [editPin, setEditPin] = useState('');
+  const [editPhotoUri, setEditPhotoUri] = useState<string | null>(null);
+  const [editPhotoMeta, setEditPhotoMeta] = useState<{
+    fileName?: string;
+    mimeType?: string;
+    fileSize?: number;
+  } | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
   const fetchProfile = useCallback(async () => {
@@ -93,9 +99,11 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         setEditDistrict(res.customer.address?.district || '');
         setEditState(res.customer.address?.state || '');
         setEditPin(res.customer.address?.pinCode || '');
+        setEditPhotoUri(null);
+        setEditPhotoMeta(null);
       }
     } catch (err: any) {
-      Alert.alert('Unable to Load Profile', getErrorMessage(err, 'Failed to load customer profile. Please check network.'));
+      showAlert('Unable to Load Profile', getErrorMessage(err, 'Failed to load customer profile. Please check network.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -111,40 +119,48 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
     fetchProfile();
   };
 
-  // Handle Document Selection & Upload to S3
+  // Handle Document or Profile Photo Selection & Upload to Cloudflare R2
   const handlePickDocument = async (source: 'camera' | 'gallery' | 'pdf') => {
     if (!selectedUploadType || !customer) return;
 
     try {
       let fileUri = '';
-      let fileName = '';
-      let mimeType = 'image/jpeg';
-      let fileSize = 0;
+      let fileName: string | undefined;
+      let mimeType: string | undefined;
+      let fileSize: number | undefined;
 
       if (source === 'camera') {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
         if (status !== 'granted') {
-          Alert.alert('Permission Denied', 'Camera permission required.');
+          showAlert('Permission Denied', 'Camera permission required.');
           return;
         }
-        const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+        const res = await ImagePicker.launchCameraAsync({
+          allowsEditing: selectedUploadType.category === 'profile',
+          aspect: selectedUploadType.category === 'profile' ? [1, 1] : undefined,
+          quality: 0.8,
+        });
         if (res.canceled || !res.assets[0]) return;
         fileUri = res.assets[0].uri;
-        fileName = `${selectedUploadType.name.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
-        mimeType = 'image/jpeg';
-        fileSize = res.assets[0].fileSize || 450000;
+        fileName = res.assets[0].fileName || undefined;
+        mimeType = res.assets[0].mimeType || undefined;
+        fileSize = res.assets[0].fileSize || undefined;
       } else if (source === 'gallery') {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
-          Alert.alert('Permission Denied', 'Gallery permission required.');
+          showAlert('Permission Denied', 'Gallery permission required.');
           return;
         }
-        const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.8 });
+        const res = await ImagePicker.launchImageLibraryAsync({
+          allowsEditing: selectedUploadType.category === 'profile',
+          aspect: selectedUploadType.category === 'profile' ? [1, 1] : undefined,
+          quality: 0.8,
+        });
         if (res.canceled || !res.assets[0]) return;
         fileUri = res.assets[0].uri;
-        fileName = `${selectedUploadType.name.replace(/\s+/g, '_')}_${Date.now()}.jpg`;
-        mimeType = 'image/jpeg';
-        fileSize = res.assets[0].fileSize || 450000;
+        fileName = res.assets[0].fileName || undefined;
+        mimeType = res.assets[0].mimeType || undefined;
+        fileSize = res.assets[0].fileSize || undefined;
       } else if (source === 'pdf') {
         const res = await DocumentPicker.getDocumentAsync({
           type: ['application/pdf'],
@@ -154,47 +170,34 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         fileUri = res.assets[0].uri;
         fileName = res.assets[0].name || `${selectedUploadType.name}.pdf`;
         mimeType = 'application/pdf';
-        fileSize = res.assets[0].size || 600000;
+        fileSize = res.assets[0].size || undefined;
       }
 
       setUploading(true);
-      setUploadProgressMsg('Requesting secure S3 upload authorization...');
 
-      // 1. Get presigned upload URL from backend
-      const uploadUrlRes = await DocumentService.getUploadUrl({
+      await DocumentService.uploadFileFromUri({
         customerId: customer.customerId,
         documentType: selectedUploadType.name,
         category: selectedUploadType.category,
+        fileUri,
         originalFileName: fileName,
         mimeType,
         fileSize,
-      });
-
-      setUploadProgressMsg('Uploading document directly to private AWS S3 bucket...');
-
-      // 2. Fetch local blob and PUT directly to S3
-      const blob = await (await fetch(fileUri)).blob();
-      await DocumentService.uploadDirectToS3(uploadUrlRes.uploadUrl, blob, mimeType);
-
-      setUploadProgressMsg('Verifying document and saving agency record...');
-
-      // 3. Confirm with backend
-      await DocumentService.confirmUpload({
-        customerId: customer.customerId,
-        documentType: selectedUploadType.name,
-        category: selectedUploadType.category,
-        s3Key: uploadUrlRes.s3Key,
-        originalFileName: fileName,
-        mimeType,
-        fileSize,
+        onProgress: setUploadProgressMsg,
       });
 
       setUploadModalVisible(false);
-      Alert.alert('Upload Successful', `${selectedUploadType.name} uploaded and encrypted in S3.`);
+      showAlert(
+        'Upload Successful',
+        `${selectedUploadType.name} uploaded securely to Cloudflare R2.`
+      );
       fetchProfile();
     } catch (err: any) {
       console.error('[Upload error]', err);
-      Alert.alert('Upload Failed', getErrorMessage(err, 'Unable to upload file to S3.'));
+      showAlert(
+        'Upload Failed',
+        getErrorMessage(err, 'Unable to upload file to Cloudflare R2.')
+      );
     } finally {
       setUploading(false);
       setUploadProgressMsg('');
@@ -212,7 +215,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         viewUrl: res.viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Preview Failed', getErrorMessage(err, 'Failed to generate document view URL.'));
+      showAlert('Preview Failed', getErrorMessage(err, 'Failed to generate document view URL.'));
     }
   };
 
@@ -226,7 +229,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         url: res.viewUrl,
       });
     } catch (err: any) {
-      Alert.alert('Share Failed', getErrorMessage(err, 'Failed to share document.'));
+      showAlert('Share Failed', getErrorMessage(err, 'Failed to share document.'));
     }
   };
 
@@ -237,10 +240,10 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
       await DocumentService.deleteDocument(selectedDocToDelete._id);
       setDeleteDocConfirmVisible(false);
       setSelectedDocToDelete(null);
-      Alert.alert('Deleted', 'Document has been archived.');
+      showAlert('Deleted', 'Document has been archived.');
       fetchProfile();
     } catch (err: any) {
-      Alert.alert('Archive Failed', getErrorMessage(err, 'Failed to archive document.'));
+      showAlert('Archive Failed', getErrorMessage(err, 'Failed to archive document.'));
     }
   };
 
@@ -250,11 +253,53 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
     try {
       await CustomerService.deleteCustomer(customer.customerId);
       setDeleteConfirmVisible(false);
-      Alert.alert('Customer Removed', 'Customer record has been soft-deleted.', [
+      showAlert('Customer Removed', 'Customer record has been soft-deleted.', [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } catch (err: any) {
-      Alert.alert('Delete Failed', getErrorMessage(err, 'Failed to soft-delete customer record.'));
+      showAlert('Delete Failed', getErrorMessage(err, 'Failed to soft-delete customer record.'));
+    }
+  };
+
+  // Pick Profile Photo inside Edit Customer Modal
+  const handlePickEditPhoto = async (useCamera: boolean) => {
+    try {
+      let result;
+      if (useCamera) {
+        const { status } = await ImagePicker.requestCameraPermissionsAsync();
+        if (status !== 'granted') {
+          showAlert('Permission Denied', 'Camera permission is required to capture photos.');
+          return;
+        }
+        result = await ImagePicker.launchCameraAsync({
+          allowsEditing: true,
+          aspect: [1, 1],
+          quality: 0.8,
+        });
+      } else {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+          showAlert('Permission Denied', 'Gallery permission is required to select photos.');
+          return;
+        }
+        result = await ImagePicker.launchImageLibraryAsync({
+          allowsEditing: true,
+          aspect: [1, 1],
+          quality: 0.8,
+        });
+      }
+
+      if (!result.canceled && result.assets[0]) {
+        const asset = result.assets[0];
+        setEditPhotoUri(asset.uri);
+        setEditPhotoMeta({
+          fileName: asset.fileName || undefined,
+          mimeType: asset.mimeType || undefined,
+          fileSize: asset.fileSize || undefined,
+        });
+      }
+    } catch (err: any) {
+      showAlert('Photo Selection Failed', getErrorMessage(err, 'Unable to select customer photograph.'));
     }
   };
 
@@ -283,7 +328,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
     }
 
     if (missing.length > 0) {
-      Alert.alert(
+      showAlert(
         'Required Fields Incomplete',
         `Please correct or fill the following required details:\n\n• ${missing.join('\n• ')}`
       );
@@ -302,11 +347,43 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
           pinCode: editPin.trim(),
         },
       });
+
+      let photoUploadError: string | null = null;
+      if (editPhotoUri) {
+        try {
+          await DocumentService.uploadFileFromUri({
+            customerId: customer.customerId,
+            documentType: 'Profile Photograph',
+            category: 'profile',
+            fileUri: editPhotoUri,
+            originalFileName: editPhotoMeta?.fileName,
+            mimeType: editPhotoMeta?.mimeType,
+            fileSize: editPhotoMeta?.fileSize,
+          });
+        } catch (photoErr: any) {
+          photoUploadError = getErrorMessage(
+            photoErr,
+            'Failed to upload updated profile photograph.'
+          );
+        }
+      }
+
       setEditModalVisible(false);
-      Alert.alert('Success', 'Customer profile updated successfully.');
+      setEditPhotoUri(null);
+      setEditPhotoMeta(null);
+
+      if (photoUploadError) {
+        showAlert(
+          'Details Saved (Photo Failed)',
+          `Customer details were updated, but profile photo upload failed:\n\n${photoUploadError}`
+        );
+      } else {
+        showAlert('Success', 'Customer profile updated successfully.');
+      }
+
       fetchProfile();
     } catch (err: any) {
-      Alert.alert('Update Failed', getErrorMessage(err, 'Failed to update customer profile.'));
+      showAlert('Update Failed', getErrorMessage(err, 'Failed to update customer profile.'));
     } finally {
       setSavingEdit(false);
     }
@@ -382,22 +459,30 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
             {/* Header Identity Card */}
             <Card style={styles.idCard}>
               <View style={styles.idRow}>
-                <View style={styles.avatarBox}>
-                  {customer.photographKey ? (
-                    <Image
-                      source={{
-                        uri: `http://localhost:5000/api/documents/mock-view?key=${encodeURIComponent(
-                          customer.photographKey
-                        )}`,
-                      }}
-                      style={styles.avatarImg}
-                    />
-                  ) : (
-                    <Text style={styles.avatarInitial}>
-                      {customer.fullName ? customer.fullName[0].toUpperCase() : 'C'}
-                    </Text>
-                  )}
-                </View>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.avatarWrapper}
+                  onPress={() => {
+                    setSelectedUploadType({ name: 'Profile Photograph', category: 'profile' });
+                    setUploadModalVisible(true);
+                  }}
+                >
+                  <View style={styles.avatarBox}>
+                    {customer.photographUrl ? (
+                      <Image
+                        source={{ uri: customer.photographUrl }}
+                        style={styles.avatarImg}
+                      />
+                    ) : (
+                      <Text style={styles.avatarInitial}>
+                        {customer.fullName ? customer.fullName[0].toUpperCase() : 'C'}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={styles.avatarCamBadge}>
+                    <Ionicons name="camera" size={12} color={colors.white} />
+                  </View>
+                </TouchableOpacity>
 
                 <View style={{ flex: 1, marginLeft: spacing.md }}>
                   <Text style={styles.custName}>{customer.fullName}</Text>
@@ -756,38 +841,46 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalHeading}>Upload Document</Text>
+              <Text style={styles.modalHeading}>
+                {selectedUploadType?.category === 'profile'
+                  ? 'Upload Profile Photograph'
+                  : 'Upload Document'}
+              </Text>
               <TouchableOpacity onPress={() => !uploading && setUploadModalVisible(false)}>
                 <Ionicons name="close" size={24} color={colors.text} />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.modalSubheading}>
-              Select document type and choose an upload source:
-            </Text>
+            {selectedUploadType?.category !== 'profile' && (
+              <>
+                <Text style={styles.modalSubheading}>
+                  Select document type and choose an upload source:
+                </Text>
 
-            {/* Type selector */}
-            <ScrollView horizontal style={styles.typeScrollView} showsHorizontalScrollIndicator={false}>
-              {documentTypes.map((dt) => (
-                <TouchableOpacity
-                  key={dt._id || dt.name}
-                  style={[
-                    styles.typeSelectChip,
-                    selectedUploadType?.name === dt.name && styles.typeSelectChipActive,
-                  ]}
-                  onPress={() => setSelectedUploadType(dt)}
-                >
-                  <Text
-                    style={[
-                      styles.typeSelectChipText,
-                      selectedUploadType?.name === dt.name && styles.typeSelectChipTextActive,
-                    ]}
-                  >
-                    {dt.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+                {/* Type selector */}
+                <ScrollView horizontal style={styles.typeScrollView} showsHorizontalScrollIndicator={false}>
+                  {documentTypes.map((dt) => (
+                    <TouchableOpacity
+                      key={dt._id || dt.name}
+                      style={[
+                        styles.typeSelectChip,
+                        selectedUploadType?.name === dt.name && styles.typeSelectChipActive,
+                      ]}
+                      onPress={() => setSelectedUploadType(dt)}
+                    >
+                      <Text
+                        style={[
+                          styles.typeSelectChipText,
+                          selectedUploadType?.name === dt.name && styles.typeSelectChipTextActive,
+                        ]}
+                      >
+                        {dt.name}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </>
+            )}
 
             {uploading ? (
               <View style={styles.uploadProgressBox}>
@@ -803,7 +896,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
                     <Ionicons name="camera" size={28} color={colors.primary} />
                   </View>
                   <Text style={styles.uploadOptionTitle}>Take Photo</Text>
-                  <Text style={styles.uploadOptionSub}>Capture document with camera</Text>
+                  <Text style={styles.uploadOptionSub}>Capture photo with camera</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -817,16 +910,18 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
                   <Text style={styles.uploadOptionSub}>Select JPG or PNG from gallery</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.uploadOptionBtn}
-                  onPress={() => handlePickDocument('pdf')}
-                >
-                  <View style={[styles.uploadIconCircle, { backgroundColor: '#FAF5FF' }]}>
-                    <Ionicons name="document-attach" size={28} color="#6B46C1" />
-                  </View>
-                  <Text style={styles.uploadOptionTitle}>Choose PDF</Text>
-                  <Text style={styles.uploadOptionSub}>Select PDF file from device</Text>
-                </TouchableOpacity>
+                {selectedUploadType?.category !== 'profile' && (
+                  <TouchableOpacity
+                    style={styles.uploadOptionBtn}
+                    onPress={() => handlePickDocument('pdf')}
+                  >
+                    <View style={[styles.uploadIconCircle, { backgroundColor: '#FAF5FF' }]}>
+                      <Ionicons name="document-attach" size={28} color="#6B46C1" />
+                    </View>
+                    <Text style={styles.uploadOptionTitle}>Choose PDF</Text>
+                    <Text style={styles.uploadOptionSub}>Select PDF file from device</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             )}
           </View>
@@ -844,7 +939,45 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 400 }}>
+            <ScrollView style={{ maxHeight: 420 }}>
+              {/* Profile Photograph Picker */}
+              <View style={styles.editPhotoRow}>
+                <View style={styles.editPhotoBox}>
+                  {editPhotoUri || customer.photographUrl ? (
+                    <Image
+                      source={{ uri: editPhotoUri || customer.photographUrl }}
+                      style={styles.avatarImg}
+                    />
+                  ) : (
+                    <Ionicons name="person-outline" size={30} color={colors.textMuted} />
+                  )}
+                </View>
+                <View style={{ flex: 1, marginLeft: spacing.md }}>
+                  <Text style={styles.editPhotoTitle}>Profile Photograph</Text>
+                  <Text style={styles.editPhotoSub}>
+                    {editPhotoUri ? 'New photo selected (will upload on Save)' : 'Upload or change customer photo'}
+                  </Text>
+                  <View style={styles.editPhotoBtnRow}>
+                    <TouchableOpacity
+                      style={styles.editPhotoBtn}
+                      onPress={() => handlePickEditPhoto(true)}
+                      disabled={savingEdit}
+                    >
+                      <Ionicons name="camera" size={14} color={colors.primary} />
+                      <Text style={styles.editPhotoBtnText}>Camera</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.editPhotoBtn}
+                      onPress={() => handlePickEditPhoto(false)}
+                      disabled={savingEdit}
+                    >
+                      <Ionicons name="images" size={14} color={colors.primary} />
+                      <Text style={styles.editPhotoBtnText}>Gallery</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+
               <Input
                 label="Full Name *"
                 placeholder="e.g. Rameshwar Patidar"
@@ -982,6 +1115,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  avatarWrapper: {
+    position: 'relative',
+    width: 64,
+    height: 64,
+  },
   avatarBox: {
     width: 64,
     height: 64,
@@ -990,6 +1128,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  avatarCamBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatarImg: {
     width: '100%',
@@ -1263,6 +1414,53 @@ const styles = StyleSheet.create({
   modalButtonRow: {
     flexDirection: 'row',
     marginTop: spacing.lg,
+  },
+  editPhotoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FAFDFB',
+    padding: spacing.sm,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    marginBottom: spacing.md,
+  },
+  editPhotoBox: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#EAF0EC',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  editPhotoTitle: {
+    fontSize: typography.fontSizes.sm,
+    fontWeight: typography.fontWeights.bold,
+    color: colors.text,
+  },
+  editPhotoSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginBottom: 6,
+  },
+  editPhotoBtnRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  editPhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.lightGreen,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: borderRadius.sm,
+  },
+  editPhotoBtnText: {
+    fontSize: typography.fontSizes.xs,
+    fontWeight: typography.fontWeights.semiBold,
+    color: colors.primaryDark,
+    marginLeft: 4,
   },
   errorContainer: {
     flex: 1,

@@ -14,6 +14,8 @@ const envSchema = z.object({
   OWNER_PASSWORD: z.string().default('Owner@SKG2026!'),
   AWS_REGION: z.string().default('ap-south-1'),
   AWS_S3_BUCKET: z.string().default('shree-krishna-gas-documents-prod'),
+  AWS_S3_ENDPOINT: z.string().optional().default(''),
+  S3_FORCE_PATH_STYLE: z.string().optional().default('false'),
   AWS_ACCESS_KEY_ID: z.string().optional().default('mock-key'),
   AWS_SECRET_ACCESS_KEY: z.string().optional().default('mock-secret'),
   S3_URL_EXPIRY_SECONDS: z.coerce.number().default(900),

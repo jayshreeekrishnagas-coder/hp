@@ -5,8 +5,20 @@ import { CustomerDocument } from '../models/CustomerDocument';
 import { DocumentType } from '../models/DocumentType';
 import { CounterService } from '../services/counter.service';
 import { ActivityService } from '../services/activity.service';
+import { S3Service } from '../services/s3.service';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { formatErrorMessage } from '../utils/formatError';
+
+async function attachPhotographUrl<T extends { photographKey?: string }>(customer: T): Promise<T & { photographUrl?: string }> {
+  if (!customer.photographKey) return customer;
+  try {
+    const photographUrl = await S3Service.getPresignedViewUrl(customer.photographKey, 'profile.jpg', false);
+    return { ...customer, photographUrl };
+  } catch (err) {
+    console.warn('[CustomerController] Failed to sign photographUrl:', err);
+    return customer;
+  }
+}
 
 export const customerSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters'),
@@ -160,30 +172,34 @@ export class CustomerController {
         customerUploadedMap.get(d.customerId)!.add(d.documentType);
       });
 
-      const customersWithDocStatus = customers.map((c) => {
-        const uploadedTypes = customerUploadedMap.get(c.customerId) || new Set();
-        let uploadedRequiredCount = 0;
+      const customersWithDocStatus = await Promise.all(
+        customers.map(async (c) => {
+          const uploadedTypes = customerUploadedMap.get(c.customerId) || new Set();
+          let uploadedRequiredCount = 0;
 
-        requiredDocs.forEach((rd) => {
-          if (uploadedTypes.has(rd.name)) {
-            uploadedRequiredCount++;
-          }
-        });
+          requiredDocs.forEach((rd) => {
+            if (uploadedTypes.has(rd.name)) {
+              uploadedRequiredCount++;
+            }
+          });
 
-        const isComplete = requiredCount === 0 || uploadedRequiredCount >= requiredCount;
-        const completionPercentage =
-          requiredCount === 0 ? 100 : Math.round((uploadedRequiredCount / requiredCount) * 100);
+          const isComplete = requiredCount === 0 || uploadedRequiredCount >= requiredCount;
+          const completionPercentage =
+            requiredCount === 0 ? 100 : Math.round((uploadedRequiredCount / requiredCount) * 100);
 
-        return {
-          ...c,
-          documentStatus: {
-            requiredCount,
-            uploadedRequiredCount,
-            isComplete,
-            completionPercentage,
-          },
-        };
-      });
+          const withPhoto = await attachPhotographUrl(c);
+
+          return {
+            ...withPhoto,
+            documentStatus: {
+              requiredCount,
+              uploadedRequiredCount,
+              isComplete,
+              completionPercentage,
+            },
+          };
+        })
+      );
 
       res.status(200).json({
         success: true,
@@ -219,13 +235,14 @@ export class CustomerController {
         return;
       }
 
-      // Fetch documents and required document types
-      const [documents, documentTypes] = await Promise.all([
+      // Fetch documents, required document types, and presigned photograph URL
+      const [documents, documentTypes, customerWithPhoto] = await Promise.all([
         CustomerDocument.find({
           customerId: customer.customerId,
           status: { $in: ['Uploaded', 'Replaced'] },
         }).sort({ uploadedAt: -1 }),
         DocumentType.find({ isActive: true }).sort({ displayOrder: 1 }),
+        attachPhotographUrl(customer),
       ]);
 
       const uploadedTypeNames = new Set(documents.map((d) => d.documentType));
@@ -239,7 +256,7 @@ export class CustomerController {
 
       res.status(200).json({
         success: true,
-        customer,
+        customer: customerWithPhoto,
         documents,
         documentStatus: {
           requiredCount,
@@ -448,12 +465,14 @@ export class CustomerController {
         ],
       })
         .limit(20)
-        .select('customerId fullName mobileNumber gasConnectionDetails status address.villageCity')
+        .select('customerId fullName mobileNumber photographKey gasConnectionDetails status address.villageCity')
         .lean();
+
+      const enrichedResults = await Promise.all(results.map((c) => attachPhotographUrl(c)));
 
       res.status(200).json({
         success: true,
-        customers: results,
+        customers: enrichedResults,
       });
     } catch (error: any) {
       res.status(500).json({

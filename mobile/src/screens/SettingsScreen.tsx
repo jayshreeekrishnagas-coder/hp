@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Modal,
   Image,
 } from 'react-native';
@@ -15,6 +14,7 @@ import { Header, Card, Button, Input, ConfirmationDialog } from '../components';
 import { useAuthStore } from '../store/useAuthStore';
 import { apiClient } from '../services/api';
 import { getErrorMessage } from '../utils/errorHelper';
+import { showAlert } from '../utils/alertHelper';
 
 interface SettingsScreenProps {
   navigation: any;
@@ -33,23 +33,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
 
   const handleChangePassword = async () => {
     if (!currentPassword.trim()) {
-      Alert.alert('Required Field', 'Please enter your current password.');
+      showAlert('Required Field', 'Please enter your current password.');
       return;
     }
     if (!newPassword.trim()) {
-      Alert.alert('Required Field', 'Please enter your new password.');
+      showAlert('Required Field', 'Please enter your new password.');
       return;
     }
     if (newPassword.length < 6) {
-      Alert.alert('Password Length', 'New password must be at least 6 characters.');
+      showAlert('Password Length', 'New password must be at least 6 characters.');
       return;
     }
     if (!confirmPassword.trim()) {
-      Alert.alert('Required Field', 'Please confirm your new password.');
+      showAlert('Required Field', 'Please confirm your new password.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      Alert.alert('Password Mismatch', 'New password and confirmation password do not match.');
+      showAlert('Password Mismatch', 'New password and confirmation password do not match.');
       return;
     }
 
@@ -65,10 +65,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
-        Alert.alert('Password Updated', 'Your owner password has been changed successfully.');
+        showAlert('Password Updated', 'Your owner password has been changed successfully.');
       }
     } catch (err: any) {
-      Alert.alert('Password Change Failed', getErrorMessage(err, 'Failed to change password.'));
+      showAlert('Password Change Failed', getErrorMessage(err, 'Failed to change password.'));
     } finally {
       setChangingPassword(false);
     }

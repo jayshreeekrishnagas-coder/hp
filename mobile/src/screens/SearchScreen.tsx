@@ -6,6 +6,7 @@ import {
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, typography, spacing, borderRadius } from '../theme';
@@ -105,9 +106,13 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ navigation }) => {
               <Card style={styles.resultCard}>
                 <View style={styles.row}>
                   <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>
-                      {item.fullName ? item.fullName[0].toUpperCase() : 'C'}
-                    </Text>
+                    {item.photographUrl ? (
+                      <Image source={{ uri: item.photographUrl }} style={styles.avatarImg} />
+                    ) : (
+                      <Text style={styles.avatarText}>
+                        {item.fullName ? item.fullName[0].toUpperCase() : 'C'}
+                      </Text>
+                    )}
                   </View>
                   <View style={{ flex: 1, marginLeft: spacing.sm }}>
                     <Text style={styles.name}>{item.fullName}</Text>
@@ -205,6 +210,11 @@ const styles = StyleSheet.create({
     borderColor: '#BFDBFE',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
     fontSize: typography.fontSizes.md,
