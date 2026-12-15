@@ -3,7 +3,26 @@ const path = require('path');
 
 const androidDir = path.join(process.cwd(), 'android');
 
-// 1. Configure gradle.properties (Kotlin 1.9.24 + Hermes + R8 ProGuard + Resource Shrinking + ARM-only ABIs)
+// Detect the exact Kotlin version bundled with @react-native/gradle-plugin (e.g. 1.9.25 for RN 0.76.7)
+let detectedKotlinVersion = '1.9.25';
+const libsTomlPath = path.join(
+  process.cwd(),
+  'node_modules',
+  '@react-native',
+  'gradle-plugin',
+  'gradle',
+  'libs.versions.toml'
+);
+if (fs.existsSync(libsTomlPath)) {
+  const toml = fs.readFileSync(libsTomlPath, 'utf8');
+  const match = toml.match(/^kotlin\s*=\s*"([^"]+)"/m);
+  if (match && match[1]) {
+    detectedKotlinVersion = match[1].trim();
+  }
+}
+console.log('Using React Native Kotlin version:', detectedKotlinVersion);
+
+// 1. Configure gradle.properties (Matched Kotlin + Hermes + R8 ProGuard + Resource Shrinking + ARM-only ABIs)
 const gradlePropsPath = path.join(androidDir, 'gradle.properties');
 if (fs.existsSync(gradlePropsPath)) {
   let props = fs.readFileSync(gradlePropsPath, 'utf8');
@@ -16,7 +35,7 @@ if (fs.existsSync(gradlePropsPath)) {
     }
   };
 
-  setProp('android.kotlinVersion', '1.9.24');
+  setProp('android.kotlinVersion', detectedKotlinVersion);
   setProp('reactNativeArchitectures', 'armeabi-v7a,arm64-v8a');
   setProp('hermesEnabled', 'true');
   setProp('android.enableProguardInReleaseBuilds', 'true');
@@ -27,14 +46,17 @@ if (fs.existsSync(gradlePropsPath)) {
   console.log('Updated android/gradle.properties for compact release APK');
 }
 
-// 2. Align Kotlin 1.9.24 in android/build.gradle if 1.9.25 is present
+// 2. Ensure android/build.gradle fallback kotlinVersion also matches detectedKotlinVersion
 const rootGradlePath = path.join(androidDir, 'build.gradle');
 if (fs.existsSync(rootGradlePath)) {
   let gradle = fs.readFileSync(rootGradlePath, 'utf8');
-  if (gradle.includes('1.9.25')) {
-    gradle = gradle.replace(/1\.9\.25/g, '1.9.24');
-    fs.writeFileSync(rootGradlePath, gradle, 'utf8');
-    console.log('Aligned Kotlin version to 1.9.24 in android/build.gradle');
+  const updated = gradle.replace(
+    /kotlinVersion\s*=\s*findProperty\('android\.kotlinVersion'\)\s*\?:\s*'[^']+'/,
+    `kotlinVersion = findProperty('android.kotlinVersion') ?: '${detectedKotlinVersion}'`
+  );
+  if (updated !== gradle) {
+    fs.writeFileSync(rootGradlePath, updated, 'utf8');
+    console.log(`Aligned fallback kotlinVersion to ${detectedKotlinVersion} in android/build.gradle`);
   }
 }
 
