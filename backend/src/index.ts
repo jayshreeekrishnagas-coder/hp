@@ -1,8 +1,6 @@
-import { createApp } from './app';
+import app from './app';
 import { connectDB } from './config/db';
 import { env } from './config/env';
-
-const app = createApp();
 
 const startServer = async () => {
   try {
