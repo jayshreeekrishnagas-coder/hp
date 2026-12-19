@@ -18,7 +18,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
       if (hasValidSession) {
         navigation.replace('MainTabs');
       } else {
-        navigation.replace('Login');
+        navigation.replace('Welcome');
       }
     };
 

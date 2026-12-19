@@ -9,6 +9,7 @@ import { useAuthStore } from '../store/useAuthStore';
 
 // Screens
 import { SplashScreen } from '../screens/SplashScreen';
+import { WelcomeScreen } from '../screens/WelcomeScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { CustomerListScreen } from '../screens/CustomerListScreen';
@@ -140,6 +141,7 @@ export const AppNavigator = () => {
       }}
     >
       <Stack.Screen name="Splash" component={SplashScreen} />
+      <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="MainTabs" component={MainTabs} />
       <Stack.Screen name="AddCustomer" component={AddCustomerScreen} />
