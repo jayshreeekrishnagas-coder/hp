@@ -93,8 +93,8 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
         setDocumentTypes(res.documentTypes || []);
 
         // Prepopulate edit fields
-        setEditFullName(res.customer.fullName);
-        setEditMobile(res.customer.mobileNumber);
+        setEditFullName(res.customer.fullName || '');
+        setEditMobile(res.customer.mobileNumber || '');
         setEditVillage(res.customer.address?.villageCity || '');
         setEditDistrict(res.customer.address?.district || '');
         setEditState(res.customer.address?.state || '');
@@ -311,8 +311,8 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
     if (!editFullName.trim() || editFullName.trim().length < 2) {
       missing.push('Full Name (minimum 2 characters)');
     }
-    if (!editMobile.trim() || !/^[0-9]{10}$/.test(editMobile.trim())) {
-      missing.push('Valid 10-digit Mobile Number');
+    if (editMobile.trim() && !/^[0-9]{10}$/.test(editMobile.trim())) {
+      missing.push('Valid 10-digit Mobile Number (or leave blank)');
     }
     if (!editVillage.trim()) {
       missing.push('Village / City');
@@ -488,9 +488,13 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
                   <Text style={styles.custName}>{customer.fullName}</Text>
                   <Text style={styles.custIdBadge}>{customer.customerId}</Text>
                   <Text style={styles.custConn}>
-                    Connection: {customer.gasConnectionDetails?.connectionNumber}
+                    {customer.gasConnectionDetails?.consumerNumber
+                      ? `Consumer No: ${customer.gasConnectionDetails.consumerNumber}`
+                      : `Connection: ${customer.gasConnectionDetails?.connectionNumber}`}
                   </Text>
-                  <Text style={styles.custMobile}>Mobile: {customer.mobileNumber}</Text>
+                  <Text style={styles.custMobile}>
+                    Mobile: {customer.mobileNumber || 'Not available'}
+                  </Text>
                 </View>
 
                 <Badge
@@ -551,16 +555,23 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
               <Text style={styles.cardHeading}>Gas Connection Summary</Text>
               <View style={styles.gridRow}>
                 <View style={styles.gridCol}>
-                  <Text style={styles.colLabel}>Connection Type</Text>
+                  <Text style={styles.colLabel}>Consumer No. / LPG ID</Text>
                   <Text style={styles.colVal}>
-                    {customer.gasConnectionDetails?.connectionType}
+                    {customer.gasConnectionDetails?.consumerNumber || '-'}
+                    {customer.gasConnectionDetails?.lpgId
+                      ? `\n${customer.gasConnectionDetails.lpgId}`
+                      : ''}
                   </Text>
                 </View>
                 <View style={styles.gridCol}>
-                  <Text style={styles.colLabel}>Cylinders</Text>
+                  <Text style={styles.colLabel}>Consumer / eKYC Status</Text>
                   <Text style={styles.colVal}>
-                    {customer.gasConnectionDetails?.cylinderCount} Cyl /{' '}
-                    {customer.gasConnectionDetails?.regulatorCount} Reg
+                    {customer.gasConnectionDetails?.consumerStatus ||
+                      customer.gasConnectionDetails?.connectionStatus ||
+                      'Active'}
+                    {customer.kycDetails?.ekycStatus
+                      ? `\neKYC: ${customer.kycDetails.ekycStatus}`
+                      : ''}
                   </Text>
                 </View>
               </View>
@@ -604,7 +615,7 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
             </View>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Primary Mobile</Text>
-              <Text style={styles.infoValue}>{customer.mobileNumber}</Text>
+              <Text style={styles.infoValue}>{customer.mobileNumber || 'Not available'}</Text>
             </View>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Alternate Mobile</Text>
@@ -648,6 +659,14 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
               <Text style={styles.infoLabel}>PIN Code</Text>
               <Text style={styles.infoValue}>{customer.address?.pinCode}</Text>
             </View>
+            {Boolean(customer.address?.fullAddress) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Full Address</Text>
+                <Text style={[styles.infoValue, { flex: 1, textAlign: 'right', marginLeft: 12 }]}>
+                  {customer.address?.fullAddress}
+                </Text>
+              </View>
+            )}
           </Card>
         )}
 
@@ -656,16 +675,34 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
           <Card style={styles.tabCard}>
             <Text style={styles.cardHeading}>Gas Connection Details</Text>
             <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Consumer Number</Text>
+              <Text style={styles.infoValue}>
+                {customer.gasConnectionDetails?.consumerNumber || '-'}
+              </Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>LPG ID</Text>
+              <Text style={styles.infoValue}>
+                {customer.gasConnectionDetails?.lpgId || '-'}
+              </Text>
+            </View>
+            <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>LPG Connection Number</Text>
               <Text style={styles.infoValue}>
                 {customer.gasConnectionDetails?.connectionNumber}
               </Text>
             </View>
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Consumer Number</Text>
-              <Text style={styles.infoValue}>
-                {customer.gasConnectionDetails?.consumerNumber || '-'}
-              </Text>
+              <Text style={styles.infoLabel}>Consumer Status</Text>
+              <Badge
+                label={customer.gasConnectionDetails?.consumerStatus || 'Active'}
+                variant={
+                  (customer.gasConnectionDetails?.consumerStatus || 'Active') === 'Active'
+                    ? 'success'
+                    : 'error'
+                }
+                size="sm"
+              />
             </View>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Connection Type</Text>
@@ -673,6 +710,22 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
                 {customer.gasConnectionDetails?.connectionType}
               </Text>
             </View>
+            {Boolean(customer.gasConnectionDetails?.subNatureCode) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>SubNature / Scheme</Text>
+                <Text style={styles.infoValue}>
+                  {customer.gasConnectionDetails?.subNatureCode}
+                </Text>
+              </View>
+            )}
+            {Boolean(customer.gasConnectionDetails?.consumerType) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Consumer Type</Text>
+                <Text style={styles.infoValue}>
+                  {customer.gasConnectionDetails?.consumerType}
+                </Text>
+              </View>
+            )}
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Connection Status</Text>
               <Badge
@@ -685,6 +738,22 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
                 size="sm"
               />
             </View>
+            {Boolean(customer.gasConnectionDetails?.deliveryArea) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Delivery Area</Text>
+                <Text style={styles.infoValue}>
+                  {customer.gasConnectionDetails?.deliveryArea}
+                </Text>
+              </View>
+            )}
+            {Boolean(customer.gasConnectionDetails?.linkedDeliveryman) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Linked Deliveryman</Text>
+                <Text style={styles.infoValue}>
+                  {customer.gasConnectionDetails?.linkedDeliveryman}
+                </Text>
+              </View>
+            )}
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Cylinder Count</Text>
               <Text style={styles.infoValue}>
@@ -698,13 +767,79 @@ export const CustomerProfileScreen: React.FC<CustomerProfileScreenProps> = ({
               </Text>
             </View>
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Connection Date</Text>
+              <Text style={styles.infoLabel}>Connection / CTC Date</Text>
               <Text style={styles.infoValue}>
-                {customer.gasConnectionDetails?.connectionDate
-                  ? new Date(customer.gasConnectionDetails.connectionDate).toLocaleDateString()
-                  : '-'}
+                {customer.kycDetails?.ctcDate ||
+                  (customer.gasConnectionDetails?.connectionDate
+                    ? new Date(customer.gasConnectionDetails.connectionDate).toLocaleDateString()
+                    : '-')}
               </Text>
             </View>
+
+            <Text style={[styles.cardHeading, { marginTop: spacing.lg }]}>
+              eKYC, Aadhaar & Subsidy Details
+            </Text>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>eKYC Status</Text>
+              <Badge
+                label={customer.kycDetails?.ekycStatus || 'Not Recorded'}
+                variant={
+                  customer.kycDetails?.ekycStatus === 'Completed'
+                    ? 'success'
+                    : customer.kycDetails?.ekycStatus === 'Pending'
+                    ? 'pending'
+                    : 'default'
+                }
+                size="sm"
+              />
+            </View>
+            {Boolean(customer.kycDetails?.ekycDate) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>eKYC Date</Text>
+                <Text style={styles.infoValue}>{customer.kycDetails?.ekycDate}</Text>
+              </View>
+            )}
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>KYC Completed</Text>
+              <Text style={styles.infoValue}>
+                {customer.kycDetails?.isKycCompleted ? 'Yes' : 'No'}
+              </Text>
+            </View>
+            {Boolean(customer.kycDetails?.maskedAadhar) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Masked Aadhaar</Text>
+                <Text style={styles.infoValue}>{customer.kycDetails?.maskedAadhar}</Text>
+              </View>
+            )}
+            {Boolean(customer.kycDetails?.eligibleForSubsidy) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Eligible For Subsidy</Text>
+                <Text style={styles.infoValue}>{customer.kycDetails?.eligibleForSubsidy}</Text>
+              </View>
+            )}
+            {Boolean(customer.kycDetails?.pfmsBeneficiaryId) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>PFMS Beneficiary ID</Text>
+                <Text style={styles.infoValue}>
+                  {customer.kycDetails?.pfmsBeneficiaryId}
+                  {customer.kycDetails?.pfmsBeneficiaryType
+                    ? ` (${customer.kycDetails.pfmsBeneficiaryType})`
+                    : ''}
+                </Text>
+              </View>
+            )}
+            {Boolean(customer.kycDetails?.bankAccountNo) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Bank Account No.</Text>
+                <Text style={styles.infoValue}>{customer.kycDetails?.bankAccountNo}</Text>
+              </View>
+            )}
+            {Boolean(customer.kycDetails?.bankIfscCode) && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Bank IFSC Code</Text>
+                <Text style={styles.infoValue}>{customer.kycDetails?.bankIfscCode}</Text>
+              </View>
+            )}
             {Boolean(customer.gasConnectionDetails?.agencyNotes) && (
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Agency Notes</Text>

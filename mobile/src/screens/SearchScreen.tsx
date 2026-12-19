@@ -117,10 +117,16 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ navigation }) => {
                   <View style={{ flex: 1, marginLeft: spacing.sm }}>
                     <Text style={styles.name}>{item.fullName}</Text>
                     <Text style={styles.meta}>
-                      {item.customerId} • LPG: {item.gasConnectionDetails?.connectionNumber}
+                      {item.customerId}
+                      {item.gasConnectionDetails?.consumerNumber
+                        ? ` • Consumer: ${item.gasConnectionDetails.consumerNumber}`
+                        : ''}
+                      {` • LPG: ${item.gasConnectionDetails?.lpgId || item.gasConnectionDetails?.connectionNumber || '-'}`}
                     </Text>
                     <Text style={styles.mobile}>
-                      Mob: {item.mobileNumber} • {item.address?.villageCity || ''}
+                      Mob: {item.mobileNumber || 'N/A'} •{' '}
+                      {item.gasConnectionDetails?.deliveryArea || item.address?.villageCity || ''}
+                      {item.kycDetails?.ekycStatus ? ` • eKYC: ${item.kycDetails.ekycStatus}` : ''}
                     </Text>
                   </View>
                   <Badge

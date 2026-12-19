@@ -21,9 +21,16 @@ async function attachPhotographUrl<T extends { photographKey?: string }>(custome
   }
 }
 
+const escapeRegex = (val: string) => val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export const customerSchema = z.object({
   fullName: z.string().min(2, 'Full name must be at least 2 characters'),
-  mobileNumber: z.string().regex(/^[0-9]{10}$/, 'Mobile number must be a valid 10-digit number'),
+  mobileNumber: z
+    .string()
+    .regex(/^[0-9]{10}$/, 'Mobile number must be a valid 10-digit number')
+    .or(z.literal(''))
+    .optional()
+    .default(''),
   alternateMobileNumber: z.string().optional(),
   dateOfBirth: z.string().optional(),
   gender: z.enum(['Male', 'Female', 'Other']).optional(),
@@ -40,6 +47,12 @@ export const customerSchema = z.object({
   gasConnectionDetails: z.object({
     connectionNumber: z.string().min(3, 'Gas connection number is required'),
     consumerNumber: z.string().optional(),
+    lpgId: z.string().optional(),
+    consumerStatus: z.string().optional(),
+    subNatureCode: z.string().optional(),
+    consumerType: z.string().optional(),
+    deliveryArea: z.string().optional(),
+    linkedDeliveryman: z.string().optional(),
     connectionType: z.string().default('Domestic 14.2kg'),
     connectionStatus: z.enum(['Active', 'Suspended', 'Surrendered', 'Pending Verification']).default('Active'),
     connectionDate: z.string().optional(),
@@ -47,6 +60,21 @@ export const customerSchema = z.object({
     regulatorCount: z.number().min(1).default(1),
     agencyNotes: z.string().optional(),
   }),
+  kycDetails: z
+    .object({
+      isKycCompleted: z.boolean().optional(),
+      ekycStatus: z.string().optional(),
+      ekycDate: z.string().optional(),
+      maskedAadhar: z.string().optional(),
+      eligibleForSubsidy: z.string().optional(),
+      ctcFlag: z.string().optional(),
+      ctcDate: z.string().optional(),
+      pfmsBeneficiaryId: z.string().optional(),
+      pfmsBeneficiaryType: z.string().optional(),
+      bankAccountNo: z.string().optional(),
+      bankIfscCode: z.string().optional(),
+    })
+    .optional(),
   status: z.enum(['Active', 'Inactive', 'Pending KYC']).default('Active'),
 });
 
@@ -120,18 +148,22 @@ export class CustomerController {
       const search = (req.query.search as string)?.trim();
       const status = req.query.status as string;
       const connectionType = req.query.connectionType as string;
+      const ekycStatus = req.query.ekycStatus as string;
       const sortBy = (req.query.sortBy as string) || 'createdAt';
       const sortOrder = (req.query.sortOrder as string) === 'asc' ? 1 : -1;
 
       const filter: any = { isDeleted: false };
 
       if (search) {
-        const regex = new RegExp(search, 'i');
+        const regex = new RegExp(escapeRegex(search), 'i');
         filter.$or = [
           { fullName: regex },
           { customerId: regex },
           { mobileNumber: regex },
           { 'gasConnectionDetails.connectionNumber': regex },
+          { 'gasConnectionDetails.consumerNumber': regex },
+          { 'gasConnectionDetails.lpgId': regex },
+          { 'gasConnectionDetails.deliveryArea': regex },
           { 'address.villageCity': regex },
         ];
       }
@@ -142,6 +174,10 @@ export class CustomerController {
 
       if (connectionType && connectionType !== 'All') {
         filter['gasConnectionDetails.connectionType'] = connectionType;
+      }
+
+      if (ekycStatus && ekycStatus !== 'All') {
+        filter['kycDetails.ekycStatus'] = ekycStatus;
       }
 
       const [customers, total] = await Promise.all([
@@ -344,6 +380,18 @@ export class CustomerController {
         delete (data as any).gasConnectionDetails;
       }
 
+      // Merge nested kycDetails
+      if (data.kycDetails) {
+        const currentKyc = customer.kycDetails
+          ? (customer.kycDetails as any).toObject?.() || customer.kycDetails
+          : {};
+        customer.kycDetails = {
+          ...currentKyc,
+          ...data.kycDetails,
+        };
+        delete (data as any).kycDetails;
+      }
+
       Object.assign(customer, data);
       await customer.save();
 
@@ -455,7 +503,7 @@ export class CustomerController {
         return;
       }
 
-      const regex = new RegExp(q, 'i');
+      const regex = new RegExp(escapeRegex(q), 'i');
       const results = await Customer.find({
         isDeleted: false,
         $or: [
@@ -463,10 +511,14 @@ export class CustomerController {
           { fullName: regex },
           { mobileNumber: regex },
           { 'gasConnectionDetails.connectionNumber': regex },
+          { 'gasConnectionDetails.consumerNumber': regex },
+          { 'gasConnectionDetails.lpgId': regex },
+          { 'gasConnectionDetails.deliveryArea': regex },
+          { 'address.villageCity': regex },
         ],
       })
         .limit(20)
-        .select('customerId fullName mobileNumber photographKey gasConnectionDetails status address.villageCity')
+        .select('customerId fullName mobileNumber photographKey gasConnectionDetails kycDetails status address.villageCity')
         .lean();
 
       const enrichedResults = await Promise.all(results.map((c) => attachPhotographUrl(c)));
@@ -622,12 +674,26 @@ export class CustomerController {
         { header: 'Gender', key: 'gender', width: 10 },
         { header: 'Date of Birth', key: 'dateOfBirth', width: 14 },
         { header: 'Account Status', key: 'status', width: 15 },
-        { header: 'Gas Connection No.', key: 'connectionNumber', width: 20 },
         { header: 'Consumer No.', key: 'consumerNumber', width: 16 },
+        { header: 'LPG ID', key: 'lpgId', width: 22 },
+        { header: 'Gas Connection No.', key: 'connectionNumber', width: 22 },
+        { header: 'Consumer Status', key: 'consumerStatus', width: 20 },
+        { header: 'eKYC Status', key: 'ekycStatus', width: 14 },
+        { header: 'eKYC Date', key: 'ekycDate', width: 14 },
         { header: 'Connection Type', key: 'connectionType', width: 18 },
+        { header: 'SubNature Code', key: 'subNatureCode', width: 24 },
+        { header: 'Consumer Type', key: 'consumerType', width: 14 },
         { header: 'Connection Status', key: 'connectionStatus', width: 18 },
+        { header: 'Delivery Area', key: 'deliveryArea', width: 18 },
+        { header: 'Linked Deliveryman', key: 'linkedDeliveryman', width: 20 },
         { header: 'Cylinders', key: 'cylinderCount', width: 11 },
         { header: 'Regulators', key: 'regulatorCount', width: 11 },
+        { header: 'Masked Aadhaar', key: 'maskedAadhar', width: 16 },
+        { header: 'Subsidy Eligible', key: 'eligibleForSubsidy', width: 15 },
+        { header: 'PFMS Beneficiary ID', key: 'pfmsBeneficiaryId', width: 18 },
+        { header: 'Bank Account No.', key: 'bankAccountNo', width: 16 },
+        { header: 'Bank IFSC', key: 'bankIfscCode', width: 15 },
+        { header: 'CTC Date', key: 'ctcDate', width: 14 },
         { header: 'House / Flat No.', key: 'houseNumber', width: 18 },
         { header: 'Street / Locality', key: 'streetLocality', width: 24 },
         { header: 'Village / City', key: 'villageCity', width: 18 },
@@ -635,7 +701,7 @@ export class CustomerController {
         { header: 'State', key: 'state', width: 18 },
         { header: 'PIN Code', key: 'pinCode', width: 12 },
         { header: 'Full Address', key: 'fullAddress', width: 36 },
-        { header: 'KYC Status', key: 'kycStatus', width: 13 },
+        { header: 'Vault Docs Status', key: 'kycStatus', width: 16 },
         { header: 'Documents Uploaded', key: 'docsSummary', width: 22 },
         { header: 'Missing Required Docs', key: 'missingDocs', width: 30 },
         { header: 'Agency Notes', key: 'agencyNotes', width: 28 },
@@ -656,17 +722,31 @@ export class CustomerController {
         sheet.addRow({
           customerId: c.customerId,
           fullName: c.fullName,
-          mobileNumber: c.mobileNumber,
+          mobileNumber: c.mobileNumber || '',
           alternateMobileNumber: c.alternateMobileNumber || '',
           gender: c.gender || '',
           dateOfBirth: c.dateOfBirth ? new Date(c.dateOfBirth).toISOString().split('T')[0] : '',
           status: c.status,
-          connectionNumber: c.gasConnectionDetails?.connectionNumber || '',
           consumerNumber: c.gasConnectionDetails?.consumerNumber || '',
+          lpgId: c.gasConnectionDetails?.lpgId || '',
+          connectionNumber: c.gasConnectionDetails?.connectionNumber || '',
+          consumerStatus: c.gasConnectionDetails?.consumerStatus || '',
+          ekycStatus: c.kycDetails?.ekycStatus || '',
+          ekycDate: c.kycDetails?.ekycDate || '',
           connectionType: c.gasConnectionDetails?.connectionType || '',
+          subNatureCode: c.gasConnectionDetails?.subNatureCode || '',
+          consumerType: c.gasConnectionDetails?.consumerType || '',
           connectionStatus: c.gasConnectionDetails?.connectionStatus || '',
+          deliveryArea: c.gasConnectionDetails?.deliveryArea || '',
+          linkedDeliveryman: c.gasConnectionDetails?.linkedDeliveryman || '',
           cylinderCount: c.gasConnectionDetails?.cylinderCount ?? 1,
           regulatorCount: c.gasConnectionDetails?.regulatorCount ?? 1,
+          maskedAadhar: c.kycDetails?.maskedAadhar || '',
+          eligibleForSubsidy: c.kycDetails?.eligibleForSubsidy || '',
+          pfmsBeneficiaryId: c.kycDetails?.pfmsBeneficiaryId || '',
+          bankAccountNo: c.kycDetails?.bankAccountNo || '',
+          bankIfscCode: c.kycDetails?.bankIfscCode || '',
+          ctcDate: c.kycDetails?.ctcDate || '',
           houseNumber: c.address?.houseNumber || '',
           streetLocality: c.address?.streetLocality || '',
           villageCity: c.address?.villageCity || '',
@@ -682,9 +762,10 @@ export class CustomerController {
         });
       });
 
+      const lastColLetter = sheet.getColumn(sheet.columns.length).letter;
       sheet.autoFilter = {
         from: 'A1',
-        to: 'Y1',
+        to: `${lastColLetter}1`,
       };
 
       const buffer = await workbook.xlsx.writeBuffer();

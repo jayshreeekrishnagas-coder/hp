@@ -139,7 +139,8 @@ export const CustomerListScreen: React.FC<CustomerListScreenProps> = ({ navigati
             <View style={{ flex: 1, marginLeft: spacing.sm }}>
               <Text style={styles.fullName}>{item.fullName}</Text>
               <Text style={styles.mobileText}>
-                <Ionicons name="call" size={12} color={colors.primary} /> {item.mobileNumber}
+                <Ionicons name="call" size={12} color={colors.primary} />{' '}
+                {item.mobileNumber || 'Not available'}
                 {item.alternateMobileNumber ? ` / ${item.alternateMobileNumber}` : ''}
               </Text>
             </View>
@@ -147,15 +148,24 @@ export const CustomerListScreen: React.FC<CustomerListScreenProps> = ({ navigati
 
           <View style={styles.detailsGrid}>
             <View style={styles.detailItem}>
-              <Text style={styles.detailLabel}>LPG Connection No.</Text>
-              <Text style={styles.detailValue}>
-                {item.gasConnectionDetails?.connectionNumber || '-'}
+              <Text style={styles.detailLabel}>Consumer / LPG ID</Text>
+              <Text style={styles.detailValue} numberOfLines={1}>
+                {item.gasConnectionDetails?.consumerNumber
+                  ? `${item.gasConnectionDetails.consumerNumber}${
+                      item.gasConnectionDetails?.lpgId ? ` • ${item.gasConnectionDetails.lpgId}` : ''
+                    }`
+                  : item.gasConnectionDetails?.connectionNumber || '-'}
               </Text>
             </View>
             <View style={styles.detailItem}>
-              <Text style={styles.detailLabel}>Type</Text>
+              <Text style={styles.detailLabel}>eKYC / Conn. Status</Text>
               <Text style={styles.detailValue} numberOfLines={1}>
-                {item.gasConnectionDetails?.connectionType || 'Domestic'}
+                {item.kycDetails?.ekycStatus
+                  ? `eKYC: ${item.kycDetails.ekycStatus}`
+                  : item.gasConnectionDetails?.connectionType || 'Domestic'}
+                {item.gasConnectionDetails?.consumerStatus
+                  ? ` • ${item.gasConnectionDetails.consumerStatus}`
+                  : ''}
               </Text>
             </View>
           </View>

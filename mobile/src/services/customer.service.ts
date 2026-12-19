@@ -30,6 +30,12 @@ export interface CustomerAddress {
 export interface GasConnectionDetails {
   connectionNumber: string;
   consumerNumber?: string;
+  lpgId?: string;
+  consumerStatus?: string;
+  subNatureCode?: string;
+  consumerType?: string;
+  deliveryArea?: string;
+  linkedDeliveryman?: string;
   connectionType: string;
   connectionStatus: 'Active' | 'Suspended' | 'Surrendered' | 'Pending Verification';
   connectionDate?: string;
@@ -38,11 +44,25 @@ export interface GasConnectionDetails {
   agencyNotes?: string;
 }
 
+export interface KycDetails {
+  isKycCompleted?: boolean;
+  ekycStatus?: string;
+  ekycDate?: string;
+  maskedAadhar?: string;
+  eligibleForSubsidy?: string;
+  ctcFlag?: string;
+  ctcDate?: string;
+  pfmsBeneficiaryId?: string;
+  pfmsBeneficiaryType?: string;
+  bankAccountNo?: string;
+  bankIfscCode?: string;
+}
+
 export interface Customer {
   _id: string;
   customerId: string;
   fullName: string;
-  mobileNumber: string;
+  mobileNumber?: string;
   alternateMobileNumber?: string;
   dateOfBirth?: string;
   gender?: 'Male' | 'Female' | 'Other';
@@ -50,6 +70,7 @@ export interface Customer {
   photographUrl?: string;
   address: CustomerAddress;
   gasConnectionDetails: GasConnectionDetails;
+  kycDetails?: KycDetails;
   status: 'Active' | 'Inactive' | 'Pending KYC';
   isDeleted: boolean;
   createdAt: string;
@@ -68,6 +89,7 @@ export interface GetCustomersParams {
   search?: string;
   status?: string;
   connectionType?: string;
+  ekycStatus?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
 }
