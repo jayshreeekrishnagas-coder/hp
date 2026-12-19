@@ -60,7 +60,7 @@ if (fs.existsSync(rootGradlePath)) {
   }
 }
 
-// 3. Enable ABI splits & resource shrinking in android/app/build.gradle for minimal APK size
+// 3. Enable resource shrinking in android/app/build.gradle for minimal single release APK size
 const appGradlePath = path.join(androidDir, 'app', 'build.gradle');
 if (fs.existsSync(appGradlePath)) {
   let appGradle = fs.readFileSync(appGradlePath, 'utf8');
@@ -71,24 +71,6 @@ if (fs.existsSync(appGradlePath)) {
       '$1\n            shrinkResources (findProperty("android.enableShrinkResourcesInReleaseBuilds") ?: false).toBoolean()'
     );
     console.log('Enabled shrinkResources in release buildType');
-  }
-
-  if (!appGradle.includes('splits {')) {
-    appGradle = appGradle.replace(
-      /android\s*\{/,
-      [
-        'android {',
-        '    splits {',
-        '        abi {',
-        '            reset()',
-        '            enable true',
-        '            universalApk false',
-        '            include "arm64-v8a", "armeabi-v7a"',
-        '        }',
-        '    }',
-      ].join('\n')
-    );
-    console.log('Enabled ABI splits (arm64-v8a & armeabi-v7a) to reduce APK size');
   }
 
   fs.writeFileSync(appGradlePath, appGradle, 'utf8');
