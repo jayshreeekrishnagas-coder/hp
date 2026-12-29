@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import mongoose from 'mongoose';
 import routes from './routes';
-import { ensureDbConnected } from './config/db';
+import { ensureDbConnected, getLastDbError } from './config/db';
 import { apiRateLimiter } from './middleware/rateLimiter';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -63,10 +63,13 @@ export const createApp = (): Application => {
     try {
       await ensureDbConnected();
       if (mongoose.connection.readyState !== 1) {
+        console.error(
+          `[App] Database unavailable (readyState=${mongoose.connection.readyState}): ${getLastDbError() || 'unknown'}`
+        );
         res.status(503).json({
           success: false,
           message:
-            'Database is not connected. Please verify MONGODB_URI and MongoDB Atlas Network Access.',
+            'Database connection is temporarily busy or unavailable. Please try again in a moment.',
         });
         return;
       }

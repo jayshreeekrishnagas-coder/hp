@@ -31,10 +31,23 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor to handle session expiration cleanly
+// Response interceptor to handle transient 503 reconnects and 401 session expiration cleanly
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
+    const originalRequest = error.config as any;
+
+    if (
+      error.response &&
+      error.response.status === 503 &&
+      originalRequest &&
+      !originalRequest._retried503
+    ) {
+      originalRequest._retried503 = true;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return apiClient(originalRequest);
+    }
+
     if (error.response && error.response.status === 401) {
       // Token expired or invalid
       console.warn('[API] Session expired or unauthorized (401). Logging out...');
